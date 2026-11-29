@@ -2522,6 +2522,10 @@ tbody tr:hover {
     padding: 17px;
   }
 
+  .hardware-range-note {
+    display: none;
+  }
+
   .form-grid.two.stack-on-phone,
   .summary-panel,
   .price-settings-grid {
