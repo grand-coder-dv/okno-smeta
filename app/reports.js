@@ -1,6 +1,6 @@
-import { GLASS, MATERIALS, OPENINGS, PRODUCT_TYPES, SHAPES, glassCatalog, programStorageGet } from "./catalog.js";
+import { GLASS, MATERIALS, PRODUCT_TYPES, SHAPES, glassCatalog, hardwareCatalog, programStorageGet } from "./catalog.js";
 import { overallSizeLabel } from "./drawing.js";
-import { orderItemSketch } from "./order.js";
+import { orderItemAreas, orderItemSketch } from "./order.js";
 import { escapeHtml, finishDescription, formatMoney, formatNumber, getFinishes, orderItems, pluralizeRu } from "./product.js";
 import { markSettingsChanged, openSettings } from "./settings.js";
 export let openReportsDialog = () => {};
@@ -117,24 +117,31 @@ export function installReports() {
   }
   /* ---------- Коммерческое предложение: 3 изделия на лист A4 ---------- */
   const PROPOSAL_PER_PAGE = 3;
-  const HINGES = {left:"петли слева", right:"петли справа", top:"петли сверху", bottom:"петли снизу"};
-  function leafPanes(panes, out = []) {
-    for (const pane of panes || []) {
-      if (pane?.children?.length) leafPanes(pane.children, out);
-      else if (pane) out.push(pane);
-    }
-    return out;
+  function proposalHardware(item, hasSashes) {
+    const p = item.presentation || {};
+    if (p.hardware !== undefined && p.handle !== undefined) return [p.hardware, p.handle];
+    const lines = item.specification || [];
+    const hardware = lines.find(line => line.unit === "компл." && /^Фурнитура[ :]/.test(line.name));
+    const handle = lines.find(line => /^Ручка: |^Оконная ручка$/.test(line.name));
+    if (!hardware && !hasSashes) return ["", ""];
+    const savedSet = hardware?.note?.match(/^Комплект (.+); створка /)?.[1];
+    const catalogSet = hardwareCatalog.sets.find(set => set.id === item.configuration.hardwareId);
+    const catalogHandle = hardwareCatalog.handles.find(entry => entry.id === item.configuration.handleId);
+    return [
+      savedSet || catalogSet?.name || "Комплект на створку",
+      handle?.name.replace(/^Ручка: /, "") || catalogHandle?.name || "Оконная ручка",
+    ];
   }
-  const plural = (n, a, b, c) => typeof pluralizeRu === "function" ? pluralizeRu(n, a, b, c) : a;
+  function proposalPanes(panes = []) {
+    return panes.filter(Boolean).flatMap(pane => [pane, ...proposalPanes(pane.children)]);
+  }
   function proposalSpecs(item, info) {
     const c = item.configuration, p = item.presentation || {};
-    const leaves = leafPanes(c.panes);
-    const sashes = leaves.filter(pane => pane.opening && pane.opening !== "fixed");
-    const groups = new Map();
-    sashes.forEach(pane => {
-      const key = [OPENINGS[pane.opening]?.name || pane.opening, HINGES[pane.hingeSide]].filter(Boolean).join(", ");
-      groups.set(key, (groups.get(key) || 0) + 1);
-    });
+    const panes = proposalPanes(c.panes);
+    const leaves = panes.filter(pane => !pane.split && !pane.children?.length);
+    const sashes = panes.filter(pane => pane.opening && pane.opening !== "fixed" && (!pane.split || pane.sashFill));
+    const [hardware, handle] = proposalHardware(item, sashes.length > 0);
+    const { exterior, interior } = getFinishes(c);
     // Каталог стеклопакетов хранится отдельно для каждого материала (в нём и добавленные пользователем).
     const catalog = (typeof glassCatalog !== "undefined" && glassCatalog?.[c.material]) || GLASS;
     const glass = [...new Set(leaves.map(pane => {
@@ -144,27 +151,35 @@ export function installReports() {
     const shape = p.shape || SHAPES[c.shape] || c.shape;
     const rows = [
       ["Изделие", [p.productType || PRODUCT_TYPES[c.productType || "window"] || "Окно", info.material, shape !== SHAPES.rect ? shape : ""].filter(Boolean).join(" · ")],
+      ["Размеры", overallSizeLabel(c)],
       ["Профиль", info.profile],
-      ["Отделка", info.finish],
+      ["Цвет с улицы", p.exteriorFinish || exterior?.name || "—"],
+      ["Цвет из помещения", p.interiorFinish || interior?.name || "—"],
     ];
     if (glass) rows.push(["Стеклопакет", glass]);
     if (leaves.length) {
-      rows.push(["Конструкция", `${leaves.length} ${plural(leaves.length, "секция", "секции", "секций")}, ${sashes.length ? `створок: ${sashes.length}` : "без створок"}`]);
-      rows.push(["Открывание", groups.size ? [...groups].map(([k, n]) => n > 1 ? `${k} ×${n}` : k).join("; ") : "Глухое"]);
+      rows.push(["Конструкция", `${leaves.length} ${pluralizeRu(leaves.length, "секция", "секции", "секций")}, ${sashes.length ? `створок: ${sashes.length}` : "без створок"}`]);
     }
+    rows.push(["Комплект", hardware || "—"], ["Ручка", handle || "—"]);
     return rows;
   }
   function proposalItem(item, index, t) {
     const info = itemInfo(item, index);
     info.material = item.presentation?.material || MATERIALS[item.configuration.material]?.label || item.configuration.material;
+    const { area, glazingArea } = orderItemAreas(item);
     const num = String(index + 1).padStart(2, "0");
-    const cls = ["pr-item", t.sketches ? "" : "no-sketch", t.prices ? "" : "no-price"].filter(Boolean).join(" ");
+    const cls = t.sketches ? "pr-item" : "pr-item no-sketch";
     return `<section class="${cls}">
-      ${t.sketches ? `<div class="pr-visual"><div class="pr-sketch">${orderItemSketch(item.configuration, true)}</div><div class="pr-size">${h(overallSizeLabel(item.configuration))}</div></div>` : ""}
+      ${t.sketches ? `<div class="pr-sketch">${orderItemSketch(item.configuration, true, { proposal: true })}</div>` : ""}
       <div class="pr-info"><span class="pr-tag">${num} / ИЗДЕЛИЕ</span><h3>${h(info.name)}</h3>
         ${t.characteristics ? `<dl>${proposalSpecs(item, info).map(([k, v]) => `<dt>${h(k)}</dt><dd>${h(v)}</dd>`).join("")}</dl>` : ""}
       </div>
-      ${t.prices ? `<div class="pr-price"><span>Количество</span><b>${item.quantity} шт.</b><span>Цена за шт.</span><b>${money(item.unitPrice)}</b><div class="pr-sum"><span>Сумма</span><strong>${money(item.total)}</strong></div></div>` : ""}
+      <div class="pr-price">
+        <span>Площадь изделия за шт.</span><b>${formatNumber(area)} м²</b>
+        <span>Площадь стеклопакетов за шт.</span><b>${formatNumber(glazingArea)} м²</b>
+        <span>Количество</span><b>${item.quantity} шт.</b>
+        ${t.prices ? `<span>Цена за шт.</span><b>${money(item.unitPrice)}</b><div class="pr-sum"><span>Сумма</span><strong>${money(item.total)}</strong></div>` : ""}
+      </div>
     </section>`;
   }
   function proposal(t) {
