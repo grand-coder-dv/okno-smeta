@@ -857,7 +857,7 @@ export function polygonProfileTargets(outer,inner,type,index,X,Y) {
     const region=points=>distances.reduce((p,d,j)=>i===j?p:clip(p,v=>d(v)-distance(v)),points);
     const selected=active?.type===type && active.index===index && active.side===i;
     const title=`${label}: сторона ${i+1}. Углы стыка пополам: ${formatNumber(joints[i],1)}° и ${formatNumber(joints[next(i)],1)}°`;
-    return `<path d="${polyPath(region(outer),X,Y)} ${polyPath(region(inner),X,Y)}" fill-rule="evenodd" fill="${selected?'#ff9a36':'transparent'}" fill-opacity="${selected?0.42:0}" pointer-events="fill" style="cursor:pointer" data-profile-edge="${type}" data-edge-side="${i}" data-edge-index="${index??''}" tabindex="0" role="button" aria-label="${title}"><title>${title}</title></path>`;
+    return `<path d="${polyPath(region(outer),X,Y)} ${polyPath(region(inner),X,Y)}" fill-rule="evenodd" fill="${selected?'#88c951':'transparent'}" fill-opacity="${selected?0.42:0}" pointer-events="fill" style="cursor:pointer" data-profile-edge="${type}" data-edge-side="${i}" data-edge-index="${index??''}" tabindex="0" role="button" aria-label="${title}"><title>${title}</title></path>`;
   }).join("");
   const seams=outer.map((p,i)=>{
     const unit=q=>{const x=q[0]-p[0],y=q[1]-p[1],m=Math.hypot(x,y)||1;return [x/m,y/m];};
@@ -892,8 +892,8 @@ export function profileEdgeTargets(outer, inner, type, index = null) {
       notes+=`<text x="${(x+u)/2}" y="${(y+v)/2}" dy=".32em" text-anchor="middle" font-size="9"
         fill="#20384c" stroke="white" stroke-width="2" paint-order="stroke" pointer-events="none">${formatNumber(joints[i],1)}°</text>`;
     }
-    return `<path d="${d}" fill="${selected?'#ff9a36':'transparent'}" fill-opacity="${selected ? 0.42 : 0}"
-      stroke="${selected?'#e97d14':'none'}" stroke-width="${selected?1.4:0}" pointer-events="fill" style="cursor:pointer"
+    return `<path d="${d}" fill="${selected?'#88c951':'transparent'}" fill-opacity="${selected ? 0.42 : 0}"
+      stroke="${selected?'#438527':'none'}" stroke-width="${selected?1.4:0}" pointer-events="fill" style="cursor:pointer"
       data-profile-edge="${type}" data-edge-side="${side}" data-edge-index="${index ?? ''}" role="button" tabindex="0"
       aria-label="${label}: ${PROFILE_SIDES[side]}. ${ends}"><title>${label}: ${PROFILE_SIDES[side]}. ${ends}</title></path>`;
   }).join('');
@@ -971,7 +971,7 @@ export function circleFrameTargets(cx,cy,rx,ry,frame) {
   const halves=[1,0].map((sweep,side)=>{
     const selected=activeProfileEdge?.owner===state && activeProfileEdge.type==="circle-frame" && activeProfileEdge.side===side;
     const d=`M ${cx-rx} ${cy} A ${rx} ${ry} 0 0 ${sweep} ${cx+rx} ${cy} L ${cx+ix} ${cy} A ${ix} ${iy} 0 0 ${1-sweep} ${cx-ix} ${cy} Z`;
-    return `<path d="${d}" fill="${selected?'#ef8b25':'transparent'}" fill-opacity="${selected?0.45:1}" pointer-events="fill" tabindex="0" role="button" data-profile-edge="circle-frame" data-edge-side="${side}" aria-label="${side?'Нижний':'Верхний'} сегмент рамы" style="cursor:pointer"/>`;
+    return `<path d="${d}" fill="${selected?'#489326':'transparent'}" fill-opacity="${selected?0.45:1}" pointer-events="fill" tabindex="0" role="button" data-profile-edge="circle-frame" data-edge-side="${side}" aria-label="${side?'Нижний':'Верхний'} сегмент рамы" style="cursor:pointer"/>`;
   }).join("");
   return halves+`<path d="M ${cx-rx} ${cy} H ${cx-ix} M ${cx+ix} ${cy} H ${cx+rx}" fill="none" stroke="#506176" stroke-width="1" pointer-events="none"/>`;
 }
