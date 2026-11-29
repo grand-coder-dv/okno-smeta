@@ -1,19 +1,19 @@
 // Заказ: список изделий, сохранение проектов и их список.
 import { renderCanvas } from "./canvas.js";
-import { MATERIALS, PRODUCT_TYPES, SHAPES, changeStoredProjects, cloneData, readStoredProjects } from "./catalog.js";
+import { MATERIALS, PRODUCT_TYPES, SHAPES, changeStoredProjects, cloneData, readStoredProjects, selectedHandle, selectedHardware } from "./catalog.js";
 import { overallSizeLabel } from "./drawing.js";
 import { showToast } from "./editor-ui.js";
 import { buildSpecification } from "./estimate.js";
-import { circleSashesBlocked, ensurePanes, sectionPanes } from "./geometry.js";
+import { circleSashesBlocked, ensurePanes, geometry, sectionPanes } from "./geometry.js";
 import { $, activeProjectId, activeProjectName, activeProjectSnapshot, canvasLayout, createOrderItemId, currentProductIsDirty, draftProductName, editingOrderItemId, escapeHtml, finishDescription, formatMoney, formatNumber, getFinishes, isPreliminaryShape, orderItemSequence, orderItems, pluralizeRu, projectDirty, projectWritePending, projects, replaceState, resetCurrentProduct, restoreProductState, setActiveProjectId, setActiveProjectName, setActiveProjectSnapshot, setCanvasLayout, setConfigurationError, setDraftProductName, setEditingOrderItemId, setOrderItemSequence, setOrderItems, setProjectDirty, setProjects, snapshotCurrentState, state, validateCurrentProduct } from "./product.js";
-export function orderItemSketch(config, detailed = false) {
+export function orderItemSketch(config, detailed = false, { proposal = false } = {}) {
   // Draw the saved configuration with the same renderer as the large editor.
   const previousState = state;
   const previousLayout = canvasLayout;
   const preview = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   try {
     replaceState(config);
-    renderCanvas({ svg: preview, thumbnail: !detailed });
+    renderCanvas({ svg: preview, thumbnail: !detailed, proposal });
     if (detailed) preview.querySelectorAll(".pane-hit, .pane-selected, .impost-hit, .impost-grip, .impost-endpoint, [data-profile-edge], [data-profile-length]").forEach(node => node.remove());
     const prefix = `order-preview-${Math.random().toString(36).slice(2)}-`;
     preview.innerHTML = preview.innerHTML
@@ -26,6 +26,26 @@ export function orderItemSketch(config, detailed = false) {
   } finally {
     replaceState(previousState);
     setCanvasLayout(previousLayout);
+  }
+}
+
+export function orderItemAreas(item) {
+  const { area, glazingArea } = item.presentation || {};
+  if (Number.isFinite(area) && Number.isFinite(glazingArea)) return { area, glazingArea };
+
+  const glassLines = (item.specification || []).filter(line => line.unit === "м²" && line.note?.startsWith("Заполнение светового проёма"));
+  const previousState = state;
+  try {
+    replaceState(item.configuration);
+    const dimensions = geometry();
+    return {
+      area: dimensions.area,
+      glazingArea: glassLines.length && item.quantity > 0
+        ? glassLines.reduce((sum, line) => sum + line.qty, 0) / item.quantity
+        : dimensions.glazingArea,
+    };
+  } finally {
+    replaceState(previousState);
   }
 }
 
@@ -450,6 +470,7 @@ export function saveCurrentOrderItem() {
 
   setConfigurationError();
   const calculation = buildSpecification();
+  const finishes = getFinishes();
   const savedUnitPrice = calculation.unitPrice;
   const currentItem = editingOrderItemId ? orderItems.find((item) => item.id === editingOrderItemId) : null;
   const nextItem = {
@@ -465,6 +486,12 @@ export function saveCurrentOrderItem() {
       material: calculation.material.label,
       profile: calculation.profile.name,
       finish: calculation.finishName,
+      exteriorFinish: finishes.exterior.name,
+      interiorFinish: finishes.interior.name,
+      area: calculation.area,
+      glazingArea: calculation.glazingArea,
+      hardware: calculation.sashCount ? selectedHardware()?.name || "Комплект на створку" : "",
+      handle: calculation.sashCount ? selectedHandle()?.name || "Оконная ручка" : "",
       shape: SHAPES[state.shape],
     },
     specification: cloneData(calculation.lines),
