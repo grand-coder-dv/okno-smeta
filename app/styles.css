@@ -1920,6 +1920,64 @@ tbody tr:hover {
   padding: 25px;
 }
 
+#pricesDialog {
+  overflow: hidden;
+}
+
+#pricesForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+  padding: 16px 0 0;
+}
+
+#pricesForm > .dialog-header,
+.settings-content,
+.settings-footer {
+  padding-inline: clamp(12px, 3vw, 25px);
+}
+
+.settings-content {
+  min-height: 0;
+  overflow: auto;
+  padding-bottom: 12px;
+}
+
+.settings-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 12px max(12px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+}
+
+#saveSettings {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+#saveSettings:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+
+#settingsStatus {
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.unsaved-settings-dialog {
+  width: min(560px, calc(100% - 28px));
+}
+
+.unsaved-settings-dialog .dialog-actions {
+  flex-wrap: wrap;
+}
+
 .dialog-header {
   align-items: center;
 }
