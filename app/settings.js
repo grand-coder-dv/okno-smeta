@@ -1,33 +1,54 @@
 import { defaultPartFields, renderPartsCatalog } from "./parts-settings.js";
 // Диалог настроек: коэффициенты и каталог профилей.
-import { DEFAULT_MATERIALS, HANDLE_LENGTHS, HANDLE_STYLES, MATERIALS, MATERIAL_TITLES, PRODUCT_TYPES, PROFILE_STORAGE_KEY, PROJECTS_STORAGE_KEY, applyTechnicalSnapshot, cloneData, cloneMaterials, cloneRates, hardwareCatalog, hardwareDraft, normalizeHandleStyle, persistHardwareCatalog, profileTypeSettings, programStorageSet, rates, readStoredProjects, reloadProgramStateFromDatabase, sanitizeHardwareCatalog, setHardwareCatalog, setHardwareDraft, setMATERIALS, technicalSnapshot } from "./catalog.js";
-import { populateGlassSettings } from "./glass-settings.js";
+import { DEFAULT_MATERIALS, HANDLE_LENGTHS, HANDLE_STYLES, MATERIALS, MATERIAL_TITLES, PRODUCT_TYPES, PROJECTS_STORAGE_KEY, applyTechnicalSnapshot, cloneData, cloneMaterials, cloneRates, defaultHardwareCatalog, hardwareCatalog, hardwareDraft, normalizeHandleStyle, profileTypeSettings, programStorageSet, rates, readStoredProjects, reloadProgramStateFromDatabase, sanitizeHardwareCatalog, setGlassCatalog, setHardwareCatalog, setHardwareDraft, setMATERIALS, setRates, standardMaterials, technicalSnapshot } from "./catalog.js";
+import { bindGlassSettings, populateGlassSettings, readGlassSettingsDraft } from "./glass-settings.js";
 import { handlePreviewMarkup } from "./drawing.js";
-import { renderAll, showToast } from "./editor-ui.js";
+import { renderAll } from "./editor-ui.js";
 import { updateMaterialSelects } from "./geometry.js";
 import { renderProjectsList } from "./order.js";
 import { $, $$, catalogDraft, catalogMaterial, clamp, createCatalogId, escapeHtml, getProfile, normalizeUnsupportedOpenings, projects, setCatalogDraft, setCatalogMaterial, setProjects, setWindowShapeMode, singleFinishFactor, state } from "./product.js";
+import { populateReportSettings, readReportSettingsDraft, reloadReportSettings } from "./reports.js";
 const coefficientNames = ["archSurcharge", "circleSurcharge", "skewSurcharge", "markup"];
+const changedTabs = new Set();
 
-export function populateCoefficientForm() {
+export function showSettingsStatus(message) {
+  $("#settingsStatus").textContent = message;
+}
+
+export function markSettingsChanged(tab) {
+  changedTabs.add(tab);
+  $("#saveSettings").disabled = false;
+  showSettingsStatus("Есть несохранённые изменения");
+}
+
+function clearSettingsChanges(message = "") {
+  changedTabs.clear();
+  $("#saveSettings").disabled = true;
+  showSettingsStatus(message);
+}
+
+function populateCoefficientForm() {
   const form = $("#pricesForm");
   for (const name of coefficientNames) form.elements[name].value = rates[name];
 }
 
-export function readCoefficientForm() {
+function readCoefficientDraft() {
   const form = $("#pricesForm");
+  const draft = cloneData(rates);
   for (const name of coefficientNames) {
     const input = form.elements[name];
-    rates[name] = clamp(input.value, Number(input.min), Number(input.max));
+    draft[name] = clamp(input.value, Number(input.min), Number(input.max));
   }
+  return draft;
 }
 
-export function resetCoefficientForm() {
+function resetCoefficientForm() {
   const defaults = cloneRates();
   for (const name of coefficientNames) $("#pricesForm").elements[name].value = defaults[name];
+  markSettingsChanged("general");
 }
 
-export function setSettingsTab(tab) {
+function setSettingsTab(tab) {
   if (catalogDraft && $("#pricesDialog").open) {
     readCatalogDraftFromEditor();
     if (tab !== "general") renderTechnologyCatalog();
@@ -189,7 +210,7 @@ export function handleCatalogAction(event) {
     });
   } else if (button.dataset.catalogAction === "remove-profile") {
     if (material.profiles.length === 1) {
-      showToast("Нельзя удалить последнюю профильную систему");
+      showSettingsStatus("Нельзя удалить последнюю профильную систему");
       return;
     }
     const row = button.closest("[data-profile-id]");
@@ -198,13 +219,14 @@ export function handleCatalogAction(event) {
     material.finishes.push({ id: createCatalogId(`${catalogMaterial}-color`), name: "Новый цвет", factor: 1, singleFactor: 1, color: material.frame });
   } else if (button.dataset.catalogAction === "remove-finish") {
     if (material.finishes.length === 1) {
-      showToast("Нельзя удалить последний цвет");
+      showSettingsStatus("Нельзя удалить последний цвет");
       return;
     }
     const row = button.closest("[data-finish-id]");
     material.finishes = material.finishes.filter((item) => item.id !== row.dataset.finishId);
   }
   renderTechnologyCatalog(addedId);
+  markSettingsChanged("technology");
 }
 
 export function populateTechnologyForm() {
@@ -213,13 +235,14 @@ export function populateTechnologyForm() {
   renderTechnologyCatalog();
 }
 
-export function readTechnologyForm() {
+function readMaterialsDraft() {
   readCatalogDraftFromEditor();
-  setMATERIALS(cloneMaterials(catalogDraft));
-  programStorageSet(PROFILE_STORAGE_KEY, JSON.stringify(MATERIALS));
-  updateMaterialSelects();
-  if (state.shape === "circle" && !getProfile().allowCircleShape) setWindowShapeMode("rect");
-  normalizeUnsupportedOpenings();
+  for (const [material, catalog] of Object.entries(catalogDraft)) {
+    if (!catalog.profiles.some(profile => profileTypeSettings(profile, "window").enabled)) {
+      throw new Error(`${MATERIALS[material].label}: включите тип «Окно» хотя бы для одной системы`);
+    }
+  }
+  return cloneMaterials(catalogDraft);
 }
 
 function readHardwareNumber(input, fallback) {
@@ -376,7 +399,7 @@ export function handleHardwareAction(event) {
     });
   } else if (action === "add-handle") {
     if (!hardwareDraft.sets.length) {
-      showToast("Сначала добавьте комплект фурнитуры");
+      showSettingsStatus("Сначала добавьте комплект фурнитуры");
       return;
     }
     hardwareDraft.handles.push({
@@ -392,24 +415,14 @@ export function handleHardwareAction(event) {
     hardwareDraft.handles = hardwareDraft.handles.filter((item) => item.id !== id);
   }
   renderHardwareCatalog();
+  markSettingsChanged("hardware");
 }
 
-export function saveHardwareCatalog() {
+function readHardwareSettingsDraft() {
   captureHardwareDraft();
   const issue = hardwareDraftIssue();
-  if (issue) {
-    showToast(issue);
-    return;
-  }
-  setHardwareCatalog(sanitizeHardwareCatalog(hardwareDraft));
-  if (!persistHardwareCatalog()) {
-    showToast("Не удалось сохранить фурнитуру в браузере");
-    return;
-  }
-  setHardwareDraft(cloneData(hardwareCatalog));
-  $("#pricesDialog").close();
-  renderAll();
-  showToast("Фурнитура сохранена");
+  if (issue) throw new Error(issue);
+  return sanitizeHardwareCatalog(hardwareDraft);
 }
 
 function downloadDatabaseFile(filename, payload) {
@@ -424,79 +437,256 @@ function downloadDatabaseFile(filename, payload) {
 
 let databaseImportKind = "";
 
-export function bindSettingsEvents() {
-$("#exportTechnicalDb").addEventListener("click", () => {
-  downloadDatabaseFile("okno-smeta-technical.json", {
-    kind: "okno-smeta-technical",
-    version: 1,
-    savedAt: new Date().toISOString(),
-    data: technicalSnapshot(),
-  });
-  showToast("Техническая база выгружена в файл");
-});
+function populateSettingsDrafts() {
+  populateCoefficientForm();
+  populateTechnologyForm();
+  populateGlassSettings();
+  populateReportSettings();
+  setHardwareDraft(cloneData(hardwareCatalog));
+  $("#hardwareCatalogEditor").removeAttribute("data-ready");
+}
 
-$("#exportProjectsDb").addEventListener("click", () => {
-  downloadDatabaseFile("okno-smeta-projects.json", {
-    kind: "okno-smeta-projects",
-    version: 1,
-    savedAt: new Date().toISOString(),
-    projects: readStoredProjects(),
-  });
-  showToast("База проектов выгружена в файл");
-});
+export function openSettings(tab = "general") {
+  populateSettingsDrafts();
+  clearSettingsChanges();
+  setSettingsTab(tab);
+  $("#pricesDialog").showModal();
+  $(".settings-content").scrollTop = 0;
+}
 
-$("#importTechnicalDb").addEventListener("click", () => {
-  databaseImportKind = "technical";
-  $("#databaseFileInput").value = "";
-  $("#databaseFileInput").click();
-});
+export function hasUnsavedSettings() {
+  return changedTabs.size > 0;
+}
 
-$("#importProjectsDb").addEventListener("click", () => {
-  databaseImportKind = "projects";
-  $("#databaseFileInput").value = "";
-  $("#databaseFileInput").click();
-});
-
-$("#databaseFileInput").addEventListener("change", async () => {
-  const file = $("#databaseFileInput").files?.[0];
-  if (!file) return;
-  let payload;
-  try {
-    payload = JSON.parse(await file.text());
-  } catch {
-    showToast("Файл не удалось прочитать как JSON");
-    return;
-  }
-  if (databaseImportKind === "technical") {
-    if (payload?.kind !== "okno-smeta-technical" || payload.version !== 1 || !payload.data || typeof payload.data !== "object") {
-      showToast("Выберите файл экспорта технической базы");
-      return;
+function saveSettings() {
+  if (!hasUnsavedSettings()) return true;
+  const readers = {
+    general: ["rates", readCoefficientDraft],
+    technology: ["materials", readMaterialsDraft],
+    glass: ["glass", readGlassSettingsDraft],
+    hardware: ["hardware", readHardwareSettingsDraft],
+    reports: ["reports", readReportSettingsDraft],
+  };
+  const changes = {};
+  for (const [tab, [field, readDraft]] of Object.entries(readers)) {
+    if (!changedTabs.has(tab) && !(tab === "technology" && changedTabs.has("materials"))) continue;
+    try {
+      changes[field] = readDraft();
+    } catch (error) {
+      setSettingsTab(tab);
+      showSettingsStatus(error.message);
+      return false;
     }
-    applyTechnicalSnapshot(payload.data);
-    reloadProgramStateFromDatabase();
+  }
+  try {
+    applyTechnicalSnapshot({ ...technicalSnapshot(), ...changes });
+  } catch {
+    showSettingsStatus("Не удалось сохранить настройки в браузере. Попробуйте ещё раз.");
+    return false;
+  }
+  if (changes.rates) {
+    setRates(changes.rates);
     populateCoefficientForm();
-    populateTechnologyForm();
+  }
+  if (changes.materials) {
+    setMATERIALS(changes.materials);
+    updateMaterialSelects();
+    if (state.shape === "circle" && !getProfile().allowCircleShape) setWindowShapeMode("rect");
+    normalizeUnsupportedOpenings();
+  }
+  if (changes.glass) setGlassCatalog(changes.glass);
+  if (changes.hardware) setHardwareCatalog(changes.hardware);
+  if (changes.reports) reloadReportSettings();
+  if (changes.materials) {
     populateGlassSettings();
     setHardwareDraft(cloneData(hardwareCatalog));
     $("#hardwareCatalogEditor").removeAttribute("data-ready");
-    showToast("Техническая база загружена в программу");
-    return;
+    if (!$("#settingsHardwarePane").hidden) renderHardwareCatalog();
   }
-  if (payload?.kind !== "okno-smeta-projects" || payload.version !== 1 || !Array.isArray(payload.projects)) {
-    showToast("Выберите файл экспорта базы проектов");
-    return;
-  }
-  const next = payload.projects.filter(
-    (project) => project && typeof project.id === "string" && typeof project.name === "string" && Array.isArray(project.items),
-  );
-  try {
-    programStorageSet(PROJECTS_STORAGE_KEY, JSON.stringify(next));
-  } catch {
-    showToast("Не удалось записать базу проектов");
-    return;
-  }
-  setProjects(readStoredProjects());
-  renderProjectsList();
-  showToast(`База проектов загружена: ${projects.length}`);
-});
+  clearSettingsChanges("Настройки сохранены");
+  renderAll();
+  return true;
+}
+
+function bindSettingsDialog() {
+  const dialog = $("#pricesDialog");
+  const warning = $("#unsavedSettingsDialog");
+  let reloadAfterExit = false;
+  const exit = () => {
+    clearSettingsChanges();
+    dialog.close();
+    if (reloadAfterExit) window.location.reload();
+  };
+  const requestExit = (reload = false) => {
+    if (warning.open) return;
+    reloadAfterExit = reload;
+    if (!hasUnsavedSettings()) return exit();
+    $("#unsavedSettingsMessage").textContent = reload
+      ? "Сохранить настройки перед перезагрузкой страницы?"
+      : "Сохранить настройки перед закрытием окна?";
+    warning.returnValue = "";
+    warning.showModal();
+  };
+
+  $("#openPrices").addEventListener("click", () => openSettings());
+  $("#closePrices").addEventListener("click", () => requestExit());
+  dialog.addEventListener("click", event => {
+    if (event.target === dialog) requestExit();
+  });
+  dialog.addEventListener("cancel", event => {
+    event.preventDefault();
+    requestExit();
+  });
+  warning.addEventListener("close", () => {
+    if (warning.returnValue === "discard" || (warning.returnValue === "save" && saveSettings())) exit();
+  });
+  window.addEventListener("keydown", event => {
+    const reload = event.key === "F5" || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "r");
+    if (!dialog.open || !hasUnsavedSettings() || !reload || event.altKey) return;
+    event.preventDefault();
+    requestExit(true);
+  });
+
+  const form = $("#pricesForm");
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    saveSettings();
+  });
+  const markFieldChange = ({ target }) => {
+    if (!target.matches("input, select, textarea") || target.matches("#settingsSystemChoice, [data-glass-system-choice], [type=file]")) return;
+    const tab = target.closest("[data-settings-section]")?.dataset.settingsSection;
+    if (tab) markSettingsChanged(tab);
+  };
+  form.addEventListener("input", markFieldChange);
+  form.addEventListener("change", markFieldChange);
+}
+
+export function bindSettingsEvents() {
+  bindSettingsDialog();
+
+  $$("#pricesForm [data-settings-tab]").forEach(button => {
+    button.addEventListener("click", () => setSettingsTab(button.dataset.settingsTab));
+  });
+  $$("[data-catalog-material]").forEach(button => {
+    button.addEventListener("click", () => {
+      readCatalogDraftFromEditor();
+      setCatalogMaterial(button.dataset.catalogMaterial);
+      renderTechnologyCatalog();
+    });
+  });
+  $("#resetPrices").addEventListener("click", resetCoefficientForm);
+  $("#resetTechnology").addEventListener("click", () => {
+    setCatalogDraft(standardMaterials());
+    setCatalogMaterial(state.material);
+    renderTechnologyCatalog();
+    markSettingsChanged("technology");
+  });
+  $("#technologyCatalogEditor").addEventListener("click", handleCatalogAction);
+  $("#technologyCatalogEditor").addEventListener("change", event => {
+    if (!event.target.matches("[data-type-enabled]")) return;
+    event.target.closest("[data-product-type]").querySelector(".profile-type-fields").hidden = !event.target.checked;
+  });
+  $("#technologyCatalogEditor").addEventListener("input", event => {
+    const input = event.target.closest('[data-profile-field="name"]');
+    if (!input) return;
+    const id = input.closest("[data-profile-id]").dataset.profileId;
+    const option = [...$("#settingsSystemChoice").options].find(item => item.value === id);
+    if (option) option.textContent = input.value.trim() || "Новая профильная система";
+  });
+
+  $("#resetHardware").addEventListener("click", () => {
+    setHardwareDraft(defaultHardwareCatalog());
+    renderHardwareCatalog();
+    markSettingsChanged("hardware");
+  });
+  $("#hardwareCatalogEditor").addEventListener("click", handleHardwareAction);
+  const refreshHandlePreview = ({ target }) => {
+    if (!target.matches("[data-handle-style], [data-handle-color]")) return;
+    const card = target.closest("[data-handle-id]");
+    card.querySelector("[data-handle-preview]").innerHTML = handlePreviewMarkup(
+      card.querySelector("[data-handle-style]").value,
+      card.querySelector("[data-handle-color]").value,
+    );
+  };
+  $("#hardwareCatalogEditor").addEventListener("input", refreshHandlePreview);
+  $("#hardwareCatalogEditor").addEventListener("change", refreshHandlePreview);
+  bindGlassSettings();
+
+  $("#exportTechnicalDb").addEventListener("click", () => {
+    downloadDatabaseFile("okno-smeta-technical.json", {
+      kind: "okno-smeta-technical",
+      version: 1,
+      savedAt: new Date().toISOString(),
+      data: technicalSnapshot(),
+    });
+    showSettingsStatus("Техническая база выгружена в файл");
+  });
+
+  $("#exportProjectsDb").addEventListener("click", () => {
+    downloadDatabaseFile("okno-smeta-projects.json", {
+      kind: "okno-smeta-projects",
+      version: 1,
+      savedAt: new Date().toISOString(),
+      projects: readStoredProjects(),
+    });
+    showSettingsStatus("База проектов выгружена в файл");
+  });
+
+  $("#importTechnicalDb").addEventListener("click", () => {
+    if (hasUnsavedSettings()) return showSettingsStatus("Сохраните изменения перед импортом технической базы.");
+    databaseImportKind = "technical";
+    $("#databaseFileInput").value = "";
+    $("#databaseFileInput").click();
+  });
+
+  $("#importProjectsDb").addEventListener("click", () => {
+    databaseImportKind = "projects";
+    $("#databaseFileInput").value = "";
+    $("#databaseFileInput").click();
+  });
+
+  $("#databaseFileInput").addEventListener("change", async () => {
+    const file = $("#databaseFileInput").files?.[0];
+    if (!file) return;
+    let payload;
+    try {
+      payload = JSON.parse(await file.text());
+    } catch {
+      showSettingsStatus("Файл не удалось прочитать как JSON");
+      return;
+    }
+    if (databaseImportKind === "technical") {
+      if (hasUnsavedSettings()) return showSettingsStatus("Сохраните изменения перед импортом технической базы.");
+      if (payload?.kind !== "okno-smeta-technical" || payload.version !== 1 || !payload.data || typeof payload.data !== "object") {
+        showSettingsStatus("Выберите файл экспорта технической базы");
+        return;
+      }
+      try {
+        applyTechnicalSnapshot(payload.data);
+      } catch {
+        showSettingsStatus("Не удалось импортировать техническую базу");
+        return;
+      }
+      reloadProgramStateFromDatabase();
+      populateSettingsDrafts();
+      showSettingsStatus("Техническая база загружена в программу");
+      return;
+    }
+    if (payload?.kind !== "okno-smeta-projects" || payload.version !== 1 || !Array.isArray(payload.projects)) {
+      showSettingsStatus("Выберите файл экспорта базы проектов");
+      return;
+    }
+    const next = payload.projects.filter(
+      (project) => project && typeof project.id === "string" && typeof project.name === "string" && Array.isArray(project.items),
+    );
+    try {
+      programStorageSet(PROJECTS_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      showSettingsStatus("Не удалось записать базу проектов");
+      return;
+    }
+    setProjects(readStoredProjects());
+    renderProjectsList();
+    showSettingsStatus(`База проектов загружена: ${projects.length}`);
+  });
 }
