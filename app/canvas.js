@@ -12,7 +12,7 @@ export function cancelCanvasPaneHold() {
   activePaneHold?.();
 }
 
-export function renderCanvas({ svg = $("#windowCanvas"), thumbnail = false } = {}) {
+export function renderCanvas({ svg = $("#windowCanvas"), thumbnail = false, proposal = false } = {}) {
   const maxWidth = 455;
   const maxHeight = 350;
   const canvasScale = Math.min(maxWidth / state.width, maxHeight / state.height);
@@ -326,11 +326,11 @@ export function renderCanvas({ svg = $("#windowCanvas"), thumbnail = false } = {
   const archedFrame=state.shape==="arch" && Object.values(state.frameArcs||{}).some(Boolean);
   const showShoulderWidth=archedFrame && Math.round(actualWidth)!==Math.round(state.width);
   const showShoulderHeight=archedFrame && Math.round(actualHeight)!==Math.round(state.height);
-  const leftDimensionX=bx0-(showShoulderHeight?70:39);
-  const bottomDimensionY=by1+(showShoulderWidth?70:39);
+  const leftDimensionX=bx0-(showShoulderHeight?70:proposal?24:39);
+  const bottomDimensionY=by1+(showShoulderWidth?70:proposal?29:39);
   const extraView=[];
   const dimNum=v=>numberFormatter.format(Math.round(v));
-  const DIM_EXT=4, DIM_ROW=40, DIM_LABEL_MIN=24, DIM_LABEL_GAP=11, DIM_LABEL_ASCENT=16;
+  const DIM_EXT=4, DIM_ROW=proposal?26:40, DIM_LABEL_MIN=24, DIM_LABEL_GAP=proposal?5:11, DIM_LABEL_ASCENT=proposal?20:16;
   const dimLabelHalf=text=>Math.max(DIM_LABEL_MIN,String(text).length*4.2);
   const dimPerp=(dx,dy)=>{const l=Math.hypot(dx,dy)||1;return[-dy/l,dx/l];};
   const dimLine=(x1,y1,x2,y2)=>`<line class="dimension-line" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" marker-start="url(#dimArrow)" marker-end="url(#dimArrow)" />`;
@@ -356,6 +356,12 @@ export function renderCanvas({ svg = $("#windowCanvas"), thumbnail = false } = {
       extraView.push([extFar,lo],[extFar,hi],[dimCoord+away*(DIM_LABEL_GAP+DIM_LABEL_ASCENT+4),ty]);
     }
     const half=dimLabelHalf(text);
+    if (proposal) {
+      extraView.push(...(horizontal
+        ? [[tx-half,ty-DIM_LABEL_ASCENT],[tx+half,ty+4]]
+        : [[tx-DIM_LABEL_ASCENT,ty-half],[tx+4,ty+half]]));
+      return `${body}${dimTextAt(tx,ty,text,tAngle)}`;
+    }
     const hit=`${attrs?`<g ${attrs} style="cursor:pointer">`:""}<rect x="${horizontal?mid-half:tx-DIM_LABEL_ASCENT-4}" y="${horizontal?ty-DIM_LABEL_ASCENT-2:mid-half}" width="${horizontal?half*2:DIM_LABEL_ASCENT+8}" height="${horizontal?DIM_LABEL_ASCENT+6:half*2}" fill="transparent" pointer-events="all" />${attrs?"</g>":""}`;
     return `${body}${dimTextAt(tx,ty,text,tAngle)}${hit}`;
   };
@@ -389,7 +395,7 @@ export function renderCanvas({ svg = $("#windowCanvas"), thumbnail = false } = {
       const dx=q[0]-p[0],dy=q[1]-p[1],length=Math.hypot(dx,dy);
       if(length>0){
         const n=[dy/length,-dx/length];
-        const distance=76+Math.max(0,...poly.map(([u,v])=>(X(u)-p[0])*n[0]+(Y(v)-p[1])*n[1]));
+        const distance=(proposal?42:76)+Math.max(0,...poly.map(([u,v])=>(X(u)-p[0])*n[0]+(Y(v)-p[1])*n[1]));
         const shift=pt=>pt.map((v,k)=>v+distance*n[k]);
         let angle=Math.atan2(dy,dx)*180/Math.PI;
         if(angle>90)angle-=180;else if(angle< -90)angle+=180;
@@ -411,8 +417,14 @@ export function renderCanvas({ svg = $("#windowCanvas"), thumbnail = false } = {
         px = mid[0] + dx / span * 22;
         py = mid[1] + dy / span * 22;
       }
-      shoulderMarkup += `<text class="dimension-text" x="${X(px)}" y="${Y(py)}" text-anchor="middle" font-size="11" fill="#20384c" paint-order="stroke" stroke="#f5f8fb" stroke-width="4">${dimNum(member.lengthMm)}</text>`;
-      extraView.push([X(px), Y(py)]);
+      const label = dimNum(member.lengthMm);
+      shoulderMarkup += `<text class="dimension-text" x="${X(px)}" y="${Y(py)}" text-anchor="middle" font-size="11" fill="#20384c" paint-order="stroke" stroke="#f5f8fb" stroke-width="4">${label}</text>`;
+      if (proposal) {
+        const half = dimLabelHalf(label);
+        extraView.push([X(px) - half, Y(py) - DIM_LABEL_ASCENT], [X(px) + half, Y(py) + 4]);
+      } else {
+        extraView.push([X(px), Y(py)]);
+      }
     });
   }
   const axisGroups = [...dimensionGroups.values()];
@@ -428,7 +440,7 @@ export function renderCanvas({ svg = $("#windowCanvas"), thumbnail = false } = {
       .map((entry, level) => {
         const text = `${entry.value}`;
         const edge = vertical ? bx1 + 5 : by0 - 5;
-        const track = edge + (vertical ? 1 : -1) * (18 + level * DIM_ROW);
+        const track = edge + (vertical ? 1 : -1) * ((proposal ? 12 : 18) + level * DIM_ROW);
         const attrs = `data-axis-group="${entry.i}" tabindex="0" role="button" aria-label="Изменить ${entry.common ? "общий " : ""}осевой размер ${text} мм"`;
         return `<g>${gostDimension(!vertical, entry.start, entry.end, edge, track, text, attrs)}</g>`;
       })
@@ -445,6 +457,10 @@ export function renderCanvas({ svg = $("#windowCanvas"), thumbnail = false } = {
   const viewBottom=Math.max(500,bottomDimensionY+21,...extraView.map(p=>p[1]));
   const fitWidth = viewRight - viewLeft;
   const fitHeight = viewBottom - viewTop;
+  const overallMarkup = [
+    gostDimension(true,bx0,bx1,by1,bottomDimensionY,`${state.shape === "circle" ? "Ø " : ""}${dimNum(actualWidth)}`,'data-window-dimension="width" tabindex="0" role="button" aria-label="Изменить габаритную ширину. Верхняя и нижняя поперечины"'),
+    gostDimension(false,by0,by1,bx0,leftDimensionX,dimNum(actualHeight),`data-window-dimension="${state.shape === "circle" ? "width" : "height"}" tabindex="0" role="button" aria-label="${state.shape === "circle" ? "Диаметр равен ширине" : "Изменить габаритную высоту. Левая и правая стойки"}"`),
+  ].join("");
   const offsetChain = (points, width) => {
     if (!points || points.length < 2 || !(width > 0)) return [];
     const center = [state.width / 2, state.height / 2];
@@ -474,7 +490,9 @@ export function renderCanvas({ svg = $("#windowCanvas"), thumbnail = false } = {
       let ny = point[1] - state.height / 2;
       const span = Math.hypot(nx, ny) || 1;
       nx /= span; ny /= span;
-      addonMarkup += `<path d="${polyPath([point, [point[0] - ny * size, point[1] + nx * size], [point[0] + nx * size - ny * size, point[1] + ny * size + nx * size], [point[0] + nx * size, point[1] + ny * size]], X, Y)}" fill="${profileColor}" stroke="${material.edge}" stroke-width=".8"/>`;
+      const points = [point, [point[0] - ny * size, point[1] + nx * size], [point[0] + nx * size - ny * size, point[1] + ny * size + nx * size], [point[0] + nx * size, point[1] + ny * size]];
+      if (proposal) extraView.push(...points.map(([px, py]) => [X(px), Y(py)]));
+      addonMarkup += `<path d="${polyPath(points, X, Y)}" fill="${profileColor}" stroke="${material.edge}" stroke-width=".8"/>`;
       return;
     }
     if (state.shape === "circle" && addon.side === "ring") {
@@ -485,6 +503,7 @@ export function renderCanvas({ svg = $("#windowCanvas"), thumbnail = false } = {
       stacks.ring = outer - state.width / 2;
       const cx = X(state.width / 2);
       const cy = Y(state.height / 2);
+      if (proposal) extraView.push([cx - outer * sx, cy - outer * sy], [cx + outer * sx, cy + outer * sy]);
       addonMarkup += `<path d="M ${cx - outer * sx} ${cy} A ${outer * sx} ${outer * sy} 0 1 1 ${cx + outer * sx} ${cy} A ${outer * sx} ${outer * sy} 0 1 1 ${cx - outer * sx} ${cy} M ${cx - inner * sx} ${cy} A ${inner * sx} ${inner * sy} 0 1 0 ${cx + inner * sx} ${cy} A ${inner * sx} ${inner * sy} 0 1 0 ${cx - inner * sx} ${cy} Z" fill="${profileColor}" fill-rule="evenodd" stroke="${material.edge}" stroke-width=".8" ${dash}/>`;
       return;
     }
@@ -496,9 +515,19 @@ export function renderCanvas({ svg = $("#windowCanvas"), thumbnail = false } = {
     const outer = offsetChain(chain, base + width);
     stacks[addon.side] = base + width;
     if (outer.length < 2 || inner.length < 2) return;
+    if (proposal) extraView.push(...outer.map(([px, py]) => [X(px), Y(py)]));
     addonMarkup += `<path d="${polyPath([...inner, ...outer.slice().reverse()], X, Y)}" fill="${profileColor}" stroke="${material.edge}" stroke-width=".8" ${dash}/>`;
   });
-  setCanvasViewBox(svg, exteriorView ? mirrorX - viewRight : viewLeft, viewTop, fitWidth, fitHeight);
+  if (proposal) {
+    const padding = 12;
+    const left = Math.min(bx0, ...extraView.map(p => p[0])) - padding;
+    const right = Math.max(bx1, ...extraView.map(p => p[0])) + padding;
+    const top = Math.min(by0, ...extraView.map(p => p[1])) - padding;
+    const bottom = Math.max(by1, ...extraView.map(p => p[1])) + padding;
+    setCanvasViewBox(svg, exteriorView ? mirrorX - right : left, top, right - left, bottom - top);
+  } else {
+    setCanvasViewBox(svg, exteriorView ? mirrorX - viewRight : viewLeft, viewTop, fitWidth, fitHeight);
+  }
   svg.innerHTML = `
     <defs>
       <filter id="windowShadow" x="-30%" y="-30%" width="160%" height="170%">
@@ -517,7 +546,7 @@ export function renderCanvas({ svg = $("#windowCanvas"), thumbnail = false } = {
     </defs>
     <g class="drawing-face" ${exteriorView ? `transform="translate(${mirrorX} 0) scale(-1 1)"` : ""}>
     ${addonMarkup}
-    <g filter="url(#windowShadow)" fill="${profileColor}" stroke="${material.edge}" stroke-width="2.2">${paths.outer}</g>
+    <g ${proposal ? "" : 'filter="url(#windowShadow)"'} fill="${profileColor}" stroke="${material.edge}" stroke-width="2.2">${paths.outer}</g>
     <g clip-path="url(#innerClip)">${panesMarkup}</g>
     <g fill="none" stroke="${material.edge}" stroke-width="1.6" pointer-events="none">${paths.inner}</g>
     <g clip-path="url(#innerClip)">${localImpostsMarkup}</g>
@@ -528,10 +557,7 @@ export function renderCanvas({ svg = $("#windowCanvas"), thumbnail = false } = {
     <g>${rootEndpointMarkup}${nestedEndpointMarkup}</g>
     <g>${profileTargets}${vertices}</g>
     <g class="dimensions">${shoulderMarkup}</g>
-    <g class="dimensions">${axisMarkup}
-      ${gostDimension(true,bx0,bx1,by1,bottomDimensionY,`${state.shape === "circle" ? "Ø " : ""}${dimNum(actualWidth)}`,'data-window-dimension="width" tabindex="0" role="button" aria-label="Изменить габаритную ширину. Верхняя и нижняя поперечины"')}
-      ${gostDimension(false,by0,by1,bx0,leftDimensionX,dimNum(actualHeight),`data-window-dimension="${state.shape === "circle" ? "width" : "height"}" tabindex="0" role="button" aria-label="${state.shape === "circle" ? "Диаметр равен ширине" : "Изменить габаритную высоту. Левая и правая стойки"}"`)}
-    </g>
+    <g class="dimensions">${axisMarkup}${overallMarkup}</g>
     </g>`;
 
   if (exteriorView && !thumbnail) {
