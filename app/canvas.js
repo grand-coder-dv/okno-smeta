@@ -1,6 +1,6 @@
 // Холст: сборка SVG текущего изделия.
 import { moveSelectedImpostBy, selectImpostFromNode, setCanvasViewBox } from "./canvas-input.js";
-import { MATERIALS, materialGlass } from "./catalog.js";
+import { MATERIALS, materialGlass, normalizeGlassColor } from "./catalog.js";
 import { activeProfileEdge, circleFrameTargets, circularOutline, clipSlantedSections, constructionPolygon, customProfileArcs, fittedGlass, fittedOutline, frameCurve, frameSideChain, hasSlantedImposts, impostRibbon, impostSegment, isSelectedImpost, outlineRange, pieceWidth, polyBounds, polyPath, polygonClip, polygonPoints, polygonProfileTargets, profileEdgeTargets, profileOutline, rectPoints, sashOpeningMark, sectionContour, setActiveProfileEdge, shapePaths, slantedBounds, windowOuterBounds } from "./drawing.js";
 import { renderAll } from "./editor-ui.js";
 import { barFace, constructionModel, glassGeometry, glassSizeLabel, impostHostBoundary, innerFrameBoundary, nestedImpostSpans, sectionLayout, sectionNumber } from "./geometry.js";
@@ -254,7 +254,7 @@ export function renderCanvas({ svg = $("#windowCanvas"), thumbnail = false, prop
       : areaAttrs;
     panesMarkup += `
       <g class="pane" data-index="${index}" clip-path="url(#innerClip)">
-        <${tag} ${glassAttrs} fill="${glass?.color || "#e7edf1"}" />
+        <${tag} ${glassAttrs} fill="${normalizeGlassColor(glass?.color)}" />
         <${tag} ${glassAttrs} fill="url(#glassSheen)" opacity="0.55" />
         <circle cx="${paneCx}" cy="${paneCy}" r="14" fill="rgba(255,255,255,.82)" stroke="rgba(53,80,105,.22)" />
         <text class="pane-number" x="${paneCx}" y="${paneCy+4}">${sectionNumber(index)}</text>
