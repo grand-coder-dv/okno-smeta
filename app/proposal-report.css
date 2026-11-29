@@ -65,36 +65,47 @@
 .report-proposal .pr-intro { color: #5d6879; white-space: pre-line; max-height: 2.8em; overflow: hidden; }
 
 /* Три изделия подряд */
-.report-proposal .pr-items { display: grid; grid-auto-rows: 66mm; gap: 3mm; }
+.report-proposal .pr-items {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 2.5mm;
+}
 .report-proposal .pr-item {
   box-sizing: border-box;
-  height: 66mm;
   min-width: 0;
+  min-height: 0;
   display: grid;
-  grid-template-columns: 64mm minmax(0, 1fr) 36mm;
-  gap: 5mm;
-  padding: 3mm;
+  grid-template-columns: 77mm minmax(0, 1fr) 37mm;
+  gap: 3mm;
+  padding: 2.5mm;
   border: 1px solid #e1e8ef;
   border-radius: 3mm;
   overflow: hidden;
 }
-.report-proposal .pr-item.no-sketch { grid-template-columns: minmax(0, 1fr) 36mm; }
-.report-proposal .pr-item.no-price { grid-template-columns: 64mm minmax(0, 1fr); }
-.report-proposal .pr-item.no-sketch.no-price { grid-template-columns: minmax(0, 1fr); }
+.report-proposal .pr-item.no-sketch { grid-template-columns: minmax(0, 1fr) 37mm; }
 
-.report-proposal .pr-visual { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .report-proposal .pr-sketch {
-  flex: 1;
+  min-width: 0;
   min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 2mm;
-  background: #f1f6f8;
-  border-radius: 2mm;
+  background: #fff;
 }
 .report-proposal .pr-sketch svg { width: 100%; height: 100%; max-width: 100%; max-height: 100%; }
-.report-proposal .pr-size { margin-top: 1.5mm; text-align: center; font-size: 10px; font-weight: 700; }
+.report-proposal .pr-sketch .dimension-line { stroke: #354456; stroke-width: 1.8; }
+.report-proposal .pr-sketch .dimension-extension { stroke-width: 1.3; }
+.report-proposal .pr-sketch marker path { fill: #354456; }
+.report-proposal .pr-sketch .dimension-text {
+  fill: #17263a;
+  stroke: #fff;
+  stroke-width: 3;
+  font-size: 17px;
+  font-weight: 700;
+  text-anchor: middle;
+}
 
 .report-proposal .pr-info { min-width: 0; overflow: hidden; }
 .report-proposal .pr-tag { color: #397525; font-size: 9px; font-weight: 800; letter-spacing: .1em; }
@@ -102,7 +113,7 @@
 .report-proposal .pr-info dl {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 1.2mm 4mm;
+  gap: .8mm 2mm;
   margin: 0;
   font-size: 10.5px;
 }
@@ -115,18 +126,17 @@
   justify-content: flex-end;
   gap: .6mm;
   min-width: 0;
-  padding-left: 4mm;
+  padding-left: 2mm;
   border-left: 1px solid #e1e8ef;
   text-align: right;
 }
 .report-proposal .pr-price span { color: #697589; font-size: 9.5px; }
 .report-proposal .pr-price b { font-size: 11px; }
 .report-proposal .pr-sum { margin-top: 2mm; padding-top: 2mm; border-top: 1px solid #dce3eb; }
-.report-proposal .pr-sum strong { display: block; font-size: 16px; line-height: 1.15; }
+.report-proposal .pr-sum strong { display: block; font-size: 16px; line-height: 1.15; overflow-wrap: anywhere; }
 
 /* Подвал листа */
 .report-proposal .pr-foot {
-  margin-top: auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 62mm;
   align-items: end;
