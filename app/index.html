@@ -512,12 +512,13 @@
       </div>
     </dialog>
 
-    <dialog id="pricesDialog" class="prices-dialog">
-      <form method="dialog" id="pricesForm">
+    <dialog id="pricesDialog" class="prices-dialog" aria-labelledby="pricesTitle">
+      <form id="pricesForm" novalidate>
         <div class="dialog-header">
-          <div><span class="eyebrow">Параметры расчёта</span><h2>Настройки</h2></div>
-          <button class="icon-button" value="cancel" aria-label="Закрыть" type="submit">×</button>
+          <div><span class="eyebrow">Параметры расчёта</span><h2 id="pricesTitle">Настройки</h2></div>
+          <button class="icon-button" id="closePrices" aria-label="Закрыть" type="button">×</button>
         </div>
+        <div class="settings-content">
         <div class="settings-tabs" role="tablist" aria-label="Разделы настроек">
           <button class="active" type="button" role="tab" aria-selected="true" data-settings-tab="general">Общее</button>
           <button type="button" role="tab" aria-selected="false" data-settings-tab="technology">Технологические</button>
@@ -528,7 +529,7 @@
           <button type="button" role="tab" aria-selected="false" data-settings-tab="database">Баз. данных</button>
         </div>
 
-        <section class="settings-pane" id="settingsPricesPane" role="tabpanel">
+        <section class="settings-pane" id="settingsPricesPane" data-settings-section="general" role="tabpanel">
           <div class="price-settings-grid">
           <section>
             <h3>Коэффициенты, %</h3>
@@ -541,11 +542,10 @@
 
           <div class="dialog-actions">
             <button class="button ghost" id="resetPrices" type="button">Сбросить коэффициенты</button>
-            <button class="button primary" id="savePrices" type="button">Сохранить коэффициенты</button>
           </div>
         </section>
 
-        <section class="settings-pane" id="settingsTechnologyPane" role="tabpanel" hidden>
+        <section class="settings-pane" id="settingsTechnologyPane" data-settings-section="technology" role="tabpanel" hidden>
           <div class="catalog-material-tabs" role="tablist" aria-label="Материал профильной системы">
             <button class="active" type="button" data-catalog-material="pvc" aria-selected="true">Пластик</button>
             <button type="button" data-catalog-material="aluminum" aria-selected="false">Алюминий</button>
@@ -555,11 +555,10 @@
           <p class="technology-note">Нельзя удалить последнюю систему или последний цвет материала. Изменения сохраняются в базе программы.</p>
           <div class="dialog-actions">
             <button class="button ghost" id="resetTechnology" type="button">Вернуть стандартные</button>
-            <button class="button primary" id="saveTechnology" type="button">Сохранить каталог</button>
           </div>
         </section>
 
-        <section class="settings-pane" id="settingsGlassPane" role="tabpanel" hidden>
+        <section class="settings-pane" id="settingsGlassPane" data-settings-section="glass" role="tabpanel" hidden>
           <section class="catalog-section">
             <div class="catalog-section-header">
               <div><h3>Каталог стеклопакетов</h3></div>
@@ -569,20 +568,17 @@
           </section>
           <div class="dialog-actions">
             <button class="button ghost" id="resetGlassCatalog" type="button">Вернуть стандартные</button>
-            <button class="button primary" id="saveGlassCatalog" type="button">Сохранить стеклопакеты</button>
           </div>
         </section>
 
-        <section class="settings-pane" id="settingsMaterialsPane" role="tabpanel" hidden>
+        <section class="settings-pane" id="settingsMaterialsPane" data-settings-section="materials" role="tabpanel" hidden>
           <div id="partsEditor"></div>
-          <button class="button primary" id="saveMaterials" type="button">Сохранить каталог</button>
         </section>
-        <section class="settings-pane" id="settingsHardwarePane" role="tabpanel" hidden>
+        <section class="settings-pane" id="settingsHardwarePane" data-settings-section="hardware" role="tabpanel" hidden>
           <p class="dialog-intro">Комплект фурнитуры и ручка выбираются на всё изделие. Диапазон — ширина и высота стеклопакета в створке. Отметьте, для каких профильных систем и типов изделия ставится комплект, и в какой фурнитуре применяется ручка.</p>
           <div id="hardwareCatalogEditor" class="hardware-catalog-editor"></div>
           <div class="dialog-actions">
             <button class="button ghost" id="resetHardware" type="button">Вернуть стандартные</button>
-            <button class="button primary" id="saveHardware" type="button">Сохранить фурнитуру</button>
           </div>
         </section>
         <section class="settings-pane" id="settingsDatabasePane" role="tabpanel" hidden>
@@ -607,14 +603,30 @@
           </div>
           <input id="databaseFileInput" type="file" accept="application/json,.json" hidden />
         </section>
-        <section class="settings-pane" id="settingsReportsPane" role="tabpanel" hidden>
+        <section class="settings-pane" id="settingsReportsPane" data-settings-section="reports" role="tabpanel" hidden>
           <p class="dialog-intro">Настройте внешний вид и текст каждого документа. Данные изделий, цены и спецификация подставляются из текущего заказа.</p>
           <div id="reportTemplateEditor"></div>
           <div class="dialog-actions">
             <button class="button ghost" id="resetReportTemplates" type="button">Вернуть шаблоны</button>
-            <button class="button primary" id="saveReportTemplates" type="button">Сохранить отчёты</button>
           </div>
         </section>
+        </div>
+        <div class="settings-footer">
+          <span id="settingsStatus" role="status"></span>
+          <button class="button primary" id="saveSettings" type="submit" disabled>Сохранить</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="unsavedSettingsDialog" class="prices-dialog unsaved-settings-dialog" aria-labelledby="unsavedSettingsTitle" aria-describedby="unsavedSettingsMessage">
+      <form method="dialog">
+        <h2 id="unsavedSettingsTitle">Есть несохранённые изменения</h2>
+        <p id="unsavedSettingsMessage"></p>
+        <div class="dialog-actions">
+          <button class="button ghost" value="cancel" autofocus>Продолжить редактирование</button>
+          <button class="button ghost" value="discard">Выйти без сохранения</button>
+          <button class="button primary" value="save">Сохранить и выйти</button>
+        </div>
       </form>
     </dialog>
 
