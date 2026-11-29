@@ -34,7 +34,7 @@ export function renderCanvas({ svg = $("#windowCanvas"), thumbnail = false } = {
     if (len < 1e-6) return "";
     const nx = -dy / len * face / 2, ny = dx / len * face / 2;
     const d = `M ${x1 + nx} ${y1 + ny} L ${x1 - nx} ${y1 - ny} L ${x2 - nx} ${y2 - ny} L ${x2 + nx} ${y2 + ny} Z`;
-    return `<path class="impost-visible${extraClass}${active ? " selected" : ""}" d="${d}" fill="${active ? "#ef8b25" : profileColor}" stroke="${material.edge}" stroke-width=".8" />`;
+    return `<path class="impost-visible${extraClass}${active ? " selected" : ""}" d="${d}" fill="${active ? "#489326" : profileColor}" stroke="${material.edge}" stroke-width=".8" />`;
   };
   const paths = shapePaths(x, y, width, height, frame);
   let profileTargets = state.shape === "circle" ? circleFrameTargets(x+width/2,y+height/2,width/2,height/2,frame) : "";
@@ -76,7 +76,7 @@ export function renderCanvas({ svg = $("#windowCanvas"), thumbnail = false } = {
     if(state.width>2*tech.frame && state.height>2*tech.frame)profileTargets=profileEdgeTargets(outer,inner,"polygon");
   }
   const box = paths.innerBox;
-  const vertices=state.shape==="skew" ? (poly||rectPoints([0,0,state.width,state.height])).map(([vx,vy],i)=>`<circle cx="${X(vx)}" cy="${Y(vy)}" r="6" fill="${activeProfileEdge?.owner===state&&activeProfileEdge.type==='vertex'&&activeProfileEdge.side===i?'#ef8b25':'#fff'}" stroke="#506176" data-profile-edge="vertex" data-edge-side="${i}" tabindex="0" role="button" aria-label="Угол ${i+1}" style="cursor:pointer"/>`).join("") : "";
+  const vertices=state.shape==="skew" ? (poly||rectPoints([0,0,state.width,state.height])).map(([vx,vy],i)=>`<circle cx="${X(vx)}" cy="${Y(vy)}" r="6" fill="${activeProfileEdge?.owner===state&&activeProfileEdge.type==='vertex'&&activeProfileEdge.side===i?'#489326':'#fff'}" stroke="#506176" data-profile-edge="vertex" data-edge-side="${i}" tabindex="0" role="button" aria-label="Угол ${i+1}" style="cursor:pointer"/>`).join("") : "";
   const rootVerticalX = state.vImposts.map((item) => x + (item.position / state.width) * width);
   const rootHorizontalY = state.hImposts.map((item) => y + (item.position / state.height) * height);
   const xBounds = [box.x, ...rootVerticalX, box.x + box.width];
@@ -123,7 +123,7 @@ export function renderCanvas({ svg = $("#windowCanvas"), thumbnail = false } = {
       const endA=segment ? [X(segment[0][0]),Y(segment[0][1])] : null;
       const endB=segment ? [X(segment[1][0]),Y(segment[1][1])] : null;
       const ribbon=segment ? polyPath(impostRibbon(item,item.orientation,physical,poly ? sectionPolygon : reach,barFace(item),false,poly ? sectionPolygon : reach),X,Y) : "";
-      if(active && segment)nestedEndpointMarkup += segment.map((point,end)=>`<circle class="impost-endpoint" style="cursor:pointer" data-endpoint="${end}" data-scope="pane" data-pane="${index}" data-orientation="${item.orientation}" data-id="${item.id}" cx="${X(point[0])}" cy="${Y(point[1])}" r="5" fill="#fff" stroke="#ef8b25" stroke-width="2.5" role="button" tabindex="0" aria-label="Изменить ${end?'второй':'первый'} край импоста"/>`).join("");
+      if(active && segment)nestedEndpointMarkup += segment.map((point,end)=>`<circle class="impost-endpoint" style="cursor:pointer" data-endpoint="${end}" data-scope="pane" data-pane="${index}" data-orientation="${item.orientation}" data-id="${item.id}" cx="${X(point[0])}" cy="${Y(point[1])}" r="5" fill="#fff" stroke="#489326" stroke-width="2.5" role="button" tabindex="0" aria-label="Изменить ${end?'второй':'первый'} край импоста"/>`).join("");
       const spans = poly || reach ? null : nestedImpostSpans(entry, item, tech);
       const visible = ribbon ? "" : (spans || []).map(span => {
         const x1=X(span.x1), y1=Y(span.y1), x2=X(span.x2), y2=Y(span.y2);
@@ -142,7 +142,7 @@ export function renderCanvas({ svg = $("#windowCanvas"), thumbnail = false } = {
           });
         } else addDimension(false, px, lineX, physical.x, physicalPosition, item, index);
         innerImpostsMarkup += `
-          ${ribbon ? `<path class="impost-visible inner-impost-visible${active ? " selected" : ""}" d="${ribbon}" fill="${active ? "#ef8b25" : profileColor}" stroke="${material.edge}" stroke-width=".8" />` : visible}
+          ${ribbon ? `<path class="impost-visible inner-impost-visible${active ? " selected" : ""}" d="${ribbon}" fill="${active ? "#489326" : profileColor}" stroke="${material.edge}" stroke-width=".8" />` : visible}
           <rect class="impost-grip${active ? " selected" : ""}" x="${lineX - 7}" y="${Y(clippedCenter(0,physical.x+physicalPosition,physical.y+physical.height/2)) - 14}" width="14" height="28" rx="7" />
           <line class="impost-hit" data-scope="pane" data-pane="${index}" data-orientation="vertical" data-id="${item.id}" x1="${endA?.[0]??hit?.x1??lineX}" y1="${endA?.[1]??hit?.y1??py}" x2="${endB?.[0]??hit?.x2??lineX}" y2="${endB?.[1]??hit?.y2??py+paneHeight}" tabindex="0" role="slider" aria-label="Вертикальный импост в ${paneKind} ${index + 1}" aria-valuenow="${Math.round(physicalPosition)}" />
           `;
@@ -154,7 +154,7 @@ export function renderCanvas({ svg = $("#windowCanvas"), thumbnail = false } = {
           });
         } else addDimension(true, py, lineY, physical.y, physicalPosition, item, index);
         innerImpostsMarkup += `
-          ${ribbon ? `<path class="impost-visible inner-impost-visible${active ? " selected" : ""}" d="${ribbon}" fill="${active ? "#ef8b25" : profileColor}" stroke="${material.edge}" stroke-width=".8" />` : visible}
+          ${ribbon ? `<path class="impost-visible inner-impost-visible${active ? " selected" : ""}" d="${ribbon}" fill="${active ? "#489326" : profileColor}" stroke="${material.edge}" stroke-width=".8" />` : visible}
           <rect class="impost-grip${active ? " selected" : ""}" x="${X(clippedCenter(1,physical.y+physicalPosition,physical.x+physical.width/2)) - 14}" y="${lineY - 7}" width="28" height="14" rx="7" />
           <line class="impost-hit horizontal" data-scope="pane" data-pane="${index}" data-orientation="horizontal" data-id="${item.id}" x1="${endA?.[0]??hit?.x1??px}" y1="${endA?.[1]??hit?.y1??lineY}" x2="${endB?.[0]??hit?.x2??px+paneWidth}" y2="${endB?.[1]??hit?.y2??lineY}" tabindex="0" role="slider" aria-label="Горизонтальный импост в ${paneKind} ${index + 1}" aria-valuenow="${Math.round(physicalPosition)}" />
           `;
@@ -287,9 +287,9 @@ export function renderCanvas({ svg = $("#windowCanvas"), thumbnail = false } = {
       addDimension(false, x, X(abs), 0, abs, item);
     });
     else addDimension(false, x, lineX, 0, item.position, item);
-    if(active && rootHost) rootEndpointMarkup += segment.map((point,end)=>`<circle class="impost-endpoint" style="cursor:pointer" data-endpoint="${end}" data-scope="root" data-orientation="vertical" data-id="${item.id}" cx="${X(point[0])}" cy="${Y(point[1])}" r="5" fill="#fff" stroke="#ef8b25" stroke-width="2.5" role="button" tabindex="0" aria-label="Изменить ${end?'второй':'первый'} край импоста"/>`).join("");
+    if(active && rootHost) rootEndpointMarkup += segment.map((point,end)=>`<circle class="impost-endpoint" style="cursor:pointer" data-endpoint="${end}" data-scope="root" data-orientation="vertical" data-id="${item.id}" cx="${X(point[0])}" cy="${Y(point[1])}" r="5" fill="#fff" stroke="#489326" stroke-width="2.5" role="button" tabindex="0" aria-label="Изменить ${end?'второй':'первый'} край импоста"/>`).join("");
     rootImpostsMarkup += `
-      ${ribbon ? `<path class="impost-visible${active ? " selected" : ""}" d="${ribbon}" fill="${active ? "#ef8b25" : profileColor}" stroke="${material.edge}" stroke-width=".8" />` : impostBandPath(ax, ay, bx, by, verticalFace, active)}
+      ${ribbon ? `<path class="impost-visible${active ? " selected" : ""}" d="${ribbon}" fill="${active ? "#489326" : profileColor}" stroke="${material.edge}" stroke-width=".8" />` : impostBandPath(ax, ay, bx, by, verticalFace, active)}
       <rect class="impost-grip${active ? " selected" : ""}" x="${lineX - 8}" y="${rootGripCenter(0,item.position,box.y+box.height/2) - 18}" width="16" height="36" rx="8" />
       <line class="impost-hit" data-scope="root" data-orientation="vertical" data-id="${item.id}" x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" tabindex="0" role="slider" aria-label="Вертикальный импост рамы" aria-valuemin="0" aria-valuemax="${state.width}" aria-valuenow="${Math.round(item.position)}" />
       `;
@@ -311,9 +311,9 @@ export function renderCanvas({ svg = $("#windowCanvas"), thumbnail = false } = {
       addDimension(true, y, Y(abs), 0, abs, item);
     });
     else addDimension(true, y, lineY, 0, item.position, item);
-    if(active && rootHost) rootEndpointMarkup += segment.map((point,end)=>`<circle class="impost-endpoint" style="cursor:pointer" data-endpoint="${end}" data-scope="root" data-orientation="horizontal" data-id="${item.id}" cx="${X(point[0])}" cy="${Y(point[1])}" r="5" fill="#fff" stroke="#ef8b25" stroke-width="2.5" role="button" tabindex="0" aria-label="Изменить ${end?'второй':'первый'} край импоста"/>`).join("");
+    if(active && rootHost) rootEndpointMarkup += segment.map((point,end)=>`<circle class="impost-endpoint" style="cursor:pointer" data-endpoint="${end}" data-scope="root" data-orientation="horizontal" data-id="${item.id}" cx="${X(point[0])}" cy="${Y(point[1])}" r="5" fill="#fff" stroke="#489326" stroke-width="2.5" role="button" tabindex="0" aria-label="Изменить ${end?'второй':'первый'} край импоста"/>`).join("");
     rootImpostsMarkup += `
-      ${ribbon ? `<path class="impost-visible${active ? " selected" : ""}" d="${ribbon}" fill="${active ? "#ef8b25" : profileColor}" stroke="${material.edge}" stroke-width=".8" />` : impostBandPath(ax, ay, bx, by, horizontalFace, active)}
+      ${ribbon ? `<path class="impost-visible${active ? " selected" : ""}" d="${ribbon}" fill="${active ? "#489326" : profileColor}" stroke="${material.edge}" stroke-width=".8" />` : impostBandPath(ax, ay, bx, by, horizontalFace, active)}
       <rect class="impost-grip${active ? " selected" : ""}" x="${rootGripCenter(1,item.position,box.x+box.width/2) - 18}" y="${lineY - 8}" width="36" height="16" rx="8" />
       <line class="impost-hit horizontal" data-scope="root" data-orientation="horizontal" data-id="${item.id}" x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" tabindex="0" role="slider" aria-label="Горизонтальный импост рамы" aria-valuemin="0" aria-valuemax="${state.height}" aria-valuenow="${Math.round(item.position)}" />
       `;
