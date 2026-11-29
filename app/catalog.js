@@ -235,6 +235,27 @@ export const GLASS = {
   acoustic: { name: "Шумоизоляционный", detail: "44 мм · триплекс", color: "#cbdcf1" },
 };
 
+/** Спокойные пастельные оттенки для заливки стекла на чертеже (без ярких цветов). */
+export const GLASS_COLOR_OPTIONS = [
+  { color: "#bfe3ef", label: "Голубой лёд" },
+  { color: "#cce9f3", label: "Светло-голубой" },
+  { color: "#cbdcf1", label: "Лазурный" },
+  { color: "#dde8f0", label: "Туманный" },
+  { color: "#c7eadf", label: "Мятный" },
+  { color: "#d4e5dc", label: "Шалфей" },
+  { color: "#d8e8e4", label: "Серо-зелёный" },
+  { color: "#e3e6ef", label: "Серый лёд" },
+  { color: "#e7edf1", label: "Нейтральный" },
+  { color: "#e8e4dc", label: "Песочный" },
+];
+
+export const GLASS_DISPLAY_COLORS = GLASS_COLOR_OPTIONS.map((item) => item.color);
+
+export function normalizeGlassColor(color) {
+  const hex = /^#[0-9a-fA-F]{6}$/.test(color || "") ? color.toLowerCase() : "";
+  return GLASS_DISPLAY_COLORS.find((item) => item === hex) || "#bfe3ef";
+}
+
 export const OPENINGS = {
   fixed: { name: "Глухая", short: "Г" },
   turn: { name: "Поворотная", short: "П" },
