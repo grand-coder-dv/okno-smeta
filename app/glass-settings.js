@@ -1,5 +1,5 @@
-import { MATERIALS, PRODUCT_TYPES, glassApplication, glassCatalog, glassCatalogKey, profileTypeSettings, programStorageSet, setGlassCatalog, standardGlassCatalog } from "./catalog.js";
-import { renderAll, showToast } from "./editor-ui.js";
+import { MATERIALS, PRODUCT_TYPES, glassApplication, glassCatalog, profileTypeSettings, standardGlassCatalog } from "./catalog.js";
+import { showSettingsStatus, markSettingsChanged } from "./settings.js";
 import { partTitle } from "./parts-settings.js";
 import { $, createCatalogId, escapeHtml, state } from "./product.js";
 import { allParts, compatibleParts } from "./profile-parts.js";
@@ -166,6 +166,7 @@ export function bindGlassSettings() {
     const materials = Object.fromEntries(Object.keys(MATERIALS).map(material => [material, { enabled: true }]));
     draft.set(id, { id, name: "", detail: "", rate: null, color: "#bfe3ef", materials, activeMaterial: state.material });
     renderCatalog(id);
+    markSettingsChanged("glass");
   });
   editor.addEventListener("click", event => {
     const tab = event.target.closest("[data-glass-material-tab]");
@@ -182,40 +183,33 @@ export function bindGlassSettings() {
     }
     const button = event.target.closest("[data-remove-glass]");
     if (!button) return;
-    if (draft.size === 1) return showToast("Оставьте хотя бы один стеклопакет в каталоге");
+    if (draft.size === 1) return showSettingsStatus("Оставьте хотя бы один стеклопакет в каталоге");
     captureFields();
     draft.delete(button.closest("[data-glass-id]").dataset.glassId);
     renderCatalog();
+    markSettingsChanged("glass");
   });
   $("#resetGlassCatalog").addEventListener("click", () => {
     draft = openCatalog(standardGlassCatalog());
     renderCatalog();
-    showToast("Стандартный каталог подготовлен. Нажмите «Сохранить стеклопакеты».");
+    markSettingsChanged("glass");
   });
-  $("#saveGlassCatalog").addEventListener("click", () => {
-    captureFields();
-    for (const card of draft.values()) {
-      if (!card.name || !Number.isFinite(card.rate) || card.rate < 0) {
-        return showToast("Укажите название и неотрицательную цену стеклопакета");
-      }
-      const selected = Object.entries(card.materials).filter(([, scope]) => scope.enabled);
-      if (!selected.length) return showToast(`«${card.name}»: выберите хотя бы один материал профиля`);
-      for (const [material, scope] of selected) {
-        if (scope.applications?.length === 0) {
-          return showToast(`«${card.name}», ${MATERIALS[material].label}: отметьте тип изделия хотя бы для одной системы`);
-        }
+}
+
+export function readGlassSettingsDraft() {
+  captureFields();
+  for (const card of draft.values()) {
+    if (!card.name || !Number.isFinite(card.rate) || card.rate < 0) {
+      throw new Error("Укажите название и неотрицательную цену стеклопакета");
+    }
+    const selected = Object.entries(card.materials).filter(([, scope]) => scope.enabled);
+    if (!selected.length) throw new Error(`«${card.name}»: выберите хотя бы один материал профиля`);
+    for (const [material, scope] of selected) {
+      if (scope.applications?.length === 0) {
+        throw new Error(`«${card.name}», ${MATERIALS[material].label}: отметьте тип изделия хотя бы для одной системы`);
       }
     }
-    const catalog = buildCatalog();
-    try {
-      programStorageSet(glassCatalogKey, JSON.stringify(catalog));
-    } catch {
-      return showToast("Не удалось сохранить каталог стеклопакетов");
-    }
-    setGlassCatalog(catalog);
-    $("#pricesDialog").close();
-    renderAll();
-    showToast("Каталог стеклопакетов сохранён");
-  });
+  }
+  return buildCatalog();
 }
 
