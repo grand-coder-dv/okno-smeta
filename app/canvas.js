@@ -15,20 +15,13 @@ export function cancelCanvasPaneHold() {
 export function renderCanvas({ svg = $("#windowCanvas"), thumbnail = false } = {}) {
   const maxWidth = 455;
   const maxHeight = 350;
-  const ratio = state.width / state.height;
-  let width = maxWidth;
-  let height = width / ratio;
-  if (height > maxHeight) {
-    height = maxHeight;
-    width = height * ratio;
-  }
-  width = Math.max(width, 150);
-  height = Math.max(height, 150);
+  const canvasScale = Math.min(maxWidth / state.width, maxHeight / state.height);
+  const width = state.width * canvasScale;
+  const height = state.height * canvasScale;
   const x = 326 - width / 2;
   const y = 229 - height / 2;
   const tech = getTechnology();
-  const sx=width/state.width, sy=height/state.height;
-  const canvasScale=Math.min(sx,sy);
+  const sx = canvasScale, sy = canvasScale;
   const frame=tech.frame*canvasScale, impostFace=tech.impost*canvasScale;
   const X=mm=>x+mm*sx, Y=mm=>y+mm*sy;
   const material = MATERIALS[state.material];
@@ -234,7 +227,24 @@ export function renderCanvas({ svg = $("#windowCanvas"), thumbnail = false } = {
       const fitted=fittedGlass(entry,{sashBox,opening},f,tech,X,Y,sx,sy);
       const glassPath=fitted.path;
       if(!glassPath) continue;
-      if(selected) selectionMarkup += `<path class="pane-selected" d="${glassPath}" />`;
+      if (selected) {
+        if (state.shape === "rect") {
+          // The cut size includes the bite into the profile. Highlight only the visible glass at the frame.
+          const [left, top, right, bottom] = sashBox
+            ? [X(opening[0]), Y(opening[1]), X(opening[2]), Y(opening[3])]
+            : [box.x, box.y, box.x + box.width, box.y + box.height];
+          const inset = 2; // Half the selection stroke width.
+          const x1 = Math.max(X(f.x), left + inset);
+          const y1 = Math.max(Y(f.y), top + inset);
+          const x2 = Math.min(X(f.x + f.w), right - inset);
+          const y2 = Math.min(Y(f.y + f.h), bottom - inset);
+          if (x2 > x1 && y2 > y1) {
+            selectionMarkup += `<path class="pane-selected" d="M ${x1} ${y1} H ${x2} V ${y2} H ${x1} Z" />`;
+          }
+        } else {
+          selectionMarkup += `<path class="pane-selected" d="${glassPath}" />`;
+        }
+      }
       const vertices=poly ? fitted.boundary : null;
       const center=vertices?.length ? vertices.reduce(([a,b],[u,v])=>[a+u/vertices.length,b+v/vertices.length],[0,0]) : null;
       const labelX=poly && fields.length===1 ? paneCx : center ? X(center[0]) : X(f.x)+w/2;
@@ -255,10 +265,14 @@ export function renderCanvas({ svg = $("#windowCanvas"), thumbnail = false } = {
     const paneOutline=poly ? polyPath(sectionPolygon,X,Y) : hasFrameArc ? fit([physical.x,physical.y,physical.x+physical.width,physical.y+physical.height],0).path : null;
     const areaAttrs=paneOutline?`d="${paneOutline}"`:`x="${px}" y="${py}" width="${paneWidth}" height="${paneHeight}"`;
     const tag=paneOutline?"path":"rect";
+    // Keep the glazing fill inside the clear opening, independent of the hit area.
+    const glassAttrs = tag === "rect" && state.shape === "rect"
+      ? `x="${X(opening[0])}" y="${Y(opening[1])}" width="${Math.max(0, opening[2] - opening[0]) * sx}" height="${Math.max(0, opening[3] - opening[1]) * sy}"`
+      : areaAttrs;
     panesMarkup += `
       <g class="pane" data-index="${index}" clip-path="url(#innerClip)">
-        <${tag} ${areaAttrs} fill="${glass?.color || "#e7edf1"}" />
-        <${tag} ${areaAttrs} fill="url(#glassSheen)" opacity="0.55" />
+        <${tag} ${glassAttrs} fill="${glass?.color || "#e7edf1"}" />
+        <${tag} ${glassAttrs} fill="url(#glassSheen)" opacity="0.55" />
         <circle cx="${paneCx}" cy="${paneCy}" r="14" fill="rgba(255,255,255,.82)" stroke="rgba(53,80,105,.22)" />
         <text class="pane-number" x="${paneCx}" y="${paneCy+4}">${sectionNumber(index)}</text>
         <${tag} class="pane-hit" data-pane="${index}" ${areaAttrs} fill="transparent" tabindex="0" role="button" aria-label="Настроить проём ${index + 1}" />
@@ -521,13 +535,13 @@ export function renderCanvas({ svg = $("#windowCanvas"), thumbnail = false } = {
     <g class="drawing-face" ${exteriorView ? `transform="translate(${mirrorX} 0) scale(-1 1)"` : ""}>
     ${addonMarkup}
     <g filter="url(#windowShadow)" fill="${profileColor}" stroke="${material.edge}" stroke-width="2.2">${paths.outer}</g>
-    <g fill="#bfe3ef" stroke="${material.edge}" stroke-width="1.6">${paths.inner}</g>
     <g clip-path="url(#innerClip)">${panesMarkup}</g>
+    <g fill="none" stroke="${material.edge}" stroke-width="1.6" pointer-events="none">${paths.inner}</g>
     <g clip-path="url(#innerClip)">${localImpostsMarkup}</g>
     <g clip-path="url(#innerClip)">${rootImpostsMarkup}</g>
     <g clip-path="url(#glassCutClip)" pointer-events="none">${sashMarkup}${glassMarkup}</g>
     <g clip-path="url(#glassCutClip)" pointer-events="none">${openingMarkup}</g>
-    <g clip-path="url(#glassCutClip)" pointer-events="none">${selectionMarkup}</g>
+    <g clip-path="url(#innerClip)" pointer-events="none">${selectionMarkup}</g>
     <g>${rootEndpointMarkup}${nestedEndpointMarkup}</g>
     <g>${profileTargets}${vertices}</g>
     <g class="dimensions">${shoulderMarkup}</g>
