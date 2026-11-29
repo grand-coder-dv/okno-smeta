@@ -419,13 +419,13 @@ h3 {
 
 .material-card {
   min-width: 0;
-  min-height: 91px;
-  padding: 10px 7px 9px;
+  min-height: 60px;
+  padding: 5px 4px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 3px;
   text-align: center;
   background: #f8f9fb;
   border: 1px solid var(--line);
@@ -467,28 +467,10 @@ h3 {
   font-size: 0.66rem;
 }
 
-.material-swatch {
-  width: 31px;
-  height: 26px;
+.material-section {
+  width: 40px;
+  height: 28px;
   display: block;
-  border: 5px solid;
-  border-radius: 3px;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
-}
-
-.material-swatch.pvc {
-  border-color: #e7ebef;
-  background: #bfe2ee;
-}
-
-.material-swatch.aluminum {
-  border-color: #505c6a;
-  background: #a9d6e5;
-}
-
-.material-swatch.wood {
-  border-color: #9a633f;
-  background: #b9dbe7;
 }
 
 .form-grid {
@@ -1394,8 +1376,8 @@ h3 {
   height: 44px;
   padding: 0;
   color: white;
-  background: #16735b;
-  border-color: #16735b;
+  background: var(--accent);
+  border-color: var(--accent);
 }
 
 .order-save-button svg {
@@ -1404,8 +1386,8 @@ h3 {
 }
 
 .order-save-button:hover {
-  background: #105e4a;
-  border-color: #105e4a;
+  background: var(--accent-dark);
+  border-color: var(--accent-dark);
 }
 
 .order-panel {
