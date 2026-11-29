@@ -256,19 +256,18 @@ export function bindCanvasDragging() {
     const button=$("#editProfileGeometry");
     if(!button.hidden && !button.disabled)button.click();
   },true);
-  svg.addEventListener("click", event=>{
-    const point=event.target.closest?.(".impost-endpoint");
-    if(!point)return;
+  const selectImpostEndpoint = event => {
+    const point = event.target.closest?.(".impost-endpoint");
+    if (!point) return;
     event.preventDefault();
-    setActiveImpostEndpoint({owner:state,id:point.dataset.id,orientation:point.dataset.orientation,
-      scope:point.dataset.scope,paneIndex:Number(point.dataset.pane),end:Number(point.dataset.endpoint)});
+    const { id, orientation, scope, pane, endpoint } = point.dataset;
+    setActiveImpostEndpoint({ owner: state, id, orientation, scope, paneIndex: Number(pane), end: Number(endpoint) });
     setActiveProfileEdge(null);
     refreshProfileEdit();
-  });
-  svg.addEventListener("keydown",event=>{
-    if(event.key!=="Enter" && event.key!==" ")return;
-    const point=event.target.closest?.(".impost-endpoint");
-    if(point){event.preventDefault();point.click();}
+  };
+  svg.addEventListener("click", selectImpostEndpoint);
+  svg.addEventListener("keydown", event => {
+    if (event.key === "Enter" || event.key === " ") selectImpostEndpoint(event);
   });
   const openProfile = event => {
     const hit=event.target.closest?.("[data-profile-edge]");
@@ -332,8 +331,9 @@ export function bindCanvasDragging() {
     renderAll();
   });
   svg.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || dragState) return;
     const node = event.target.closest?.(".impost-hit");
-    if (!node || dragState) return;
+    if (!node) return;
     event.preventDefault();
     selectImpostFromNode(node);
     setDragState({ pointerId: event.pointerId });
