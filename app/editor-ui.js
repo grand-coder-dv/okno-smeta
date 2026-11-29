@@ -617,8 +617,11 @@ export function bindEvents() {
     renderAll();
   });
   $("#paneGlass").addEventListener("change", (event) => {
-    sectionPanes()[state.selectedPane].glass = event.target.value;
+    const glass = event.target.value;
+    const changes = selectedSections().map((entry) => ({ pane: entry.pane, values: { glass } }));
+    const issue = applyPaneChanges(changes);
     renderAll();
+    if (issue) showToast(issue);
   });
   $("#applyGlassToAll").addEventListener("click", () => {
     const glass = sectionPanes()[state.selectedPane].glass;
