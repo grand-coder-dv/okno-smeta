@@ -1,4 +1,13 @@
-import { MATERIALS, PRODUCT_TYPES, glassApplication, glassCatalog, profileTypeSettings, standardGlassCatalog } from "./catalog.js";
+import {
+  GLASS_COLOR_OPTIONS,
+  MATERIALS,
+  PRODUCT_TYPES,
+  glassApplication,
+  glassCatalog,
+  normalizeGlassColor,
+  profileTypeSettings,
+  standardGlassCatalog,
+} from "./catalog.js";
 import { showSettingsStatus, markSettingsChanged } from "./settings.js";
 import { partTitle } from "./parts-settings.js";
 import { $, createCatalogId, escapeHtml, state } from "./product.js";
@@ -15,7 +24,7 @@ function openCatalog(catalog) {
       const group = item.catalogId || JSON.stringify([id, name, detail, rate, color]);
       if (!groups.has(group)) {
         groups.set(group, {
-          id: item.catalogId || createCatalogId("glass"), name, detail, rate, color,
+          id: item.catalogId || createCatalogId("glass"), name, detail, rate, color: normalizeGlassColor(color),
           materials: {}, activeMaterial: material,
         });
       }
@@ -33,8 +42,10 @@ function buildCatalog() {
     const { id: catalogId, name, detail, rate, color } = card;
     for (const [material, scope] of Object.entries(card.materials)) {
       if (!scope.enabled) continue;
-      catalog[material][scope.id || catalogId] = { catalogId, name, detail, rate, color,
-        profileIds: scope.profileIds, applications: scope.applications };
+      catalog[material][scope.id || catalogId] = {
+        catalogId, name, detail, rate, color: normalizeGlassColor(color),
+        profileIds: scope.profileIds, applications: scope.applications,
+      };
     }
   }
   return catalog;
@@ -61,6 +72,25 @@ function applicationFields(profile, scope, parts, active) {
       </section>`;
     }).join("")}
   </div>`;
+}
+
+function syncGlassColorPreview(select) {
+  const hex = normalizeGlassColor(select.value);
+  const wrap = select.closest(".glass-color-select-wrap");
+  wrap?.querySelector("[data-glass-color-chip]")?.style.setProperty("--glass-sample", hex);
+}
+
+function glassColorField(card) {
+  const active = normalizeGlassColor(card.color);
+  return `<label class="catalog-field glass-color-field">
+    <span>Цвет на чертеже</span>
+    <span class="glass-color-select-wrap">
+      <span class="glass-color-chip" data-glass-color-chip style="--glass-sample:${active}" aria-hidden="true"></span>
+      <select data-glass-color class="glass-color-select" aria-label="Цвет стеклопакета на чертеже">
+        ${GLASS_COLOR_OPTIONS.map(({ color, label }) => `<option value="${color}" style="background:${color}" ${color === active ? "selected" : ""}>${escapeHtml(label)}</option>`).join("")}
+      </select>
+    </span>
+  </label>`;
 }
 
 function materialFields(material, card, parts) {
@@ -94,6 +124,7 @@ function renderCatalog(openId) {
     <article class="catalog-profile-card glass-catalog-card" data-glass-id="${escapeHtml(card.id)}">
       <label class="catalog-field"><span>Название</span><input data-glass-name value="${escapeHtml(card.name)}"></label>
       <label class="catalog-field"><span>Толщина и описание</span><input data-glass-detail value="${escapeHtml(card.detail)}"></label>
+      ${glassColorField(card)}
       <label class="catalog-field"><span>Цена за м²</span><input data-glass-rate type="number" min="0" step="any" value="${Number.isFinite(card.rate) ? card.rate : ""}"></label>
       <button type="button" class="catalog-remove-button" data-remove-glass>Удалить</button>
       <details class="glass-profile-options" ${card.id === openId || opened.has(card.id) ? "open" : ""}>
@@ -117,6 +148,8 @@ function captureFields() {
     card.detail = row.querySelector("[data-glass-detail]").value.trim();
     const rate = row.querySelector("[data-glass-rate]");
     card.rate = rate.validity.badInput ? NaN : rate.value === "" ? null : Number(rate.value);
+    const colorSelect = row.querySelector("[data-glass-color]");
+    if (colorSelect) card.color = normalizeGlassColor(colorSelect.value);
   });
 }
 
@@ -159,7 +192,16 @@ export function populateGlassSettings() {
 
 export function bindGlassSettings() {
   const editor = $("#glassCatalogEditor");
-  editor.addEventListener("change", captureApplications);
+  editor.addEventListener("change", (event) => {
+    if (event.target.matches("[data-glass-color]")) {
+      const card = draft.get(event.target.closest("[data-glass-id]").dataset.glassId);
+      card.color = normalizeGlassColor(event.target.value);
+      syncGlassColorPreview(event.target);
+      markSettingsChanged("glass");
+      return;
+    }
+    captureApplications(event);
+  });
   $("#addGlassCatalog").addEventListener("click", () => {
     captureFields();
     const id = createCatalogId("glass");
