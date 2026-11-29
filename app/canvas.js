@@ -227,24 +227,7 @@ export function renderCanvas({ svg = $("#windowCanvas"), thumbnail = false } = {
       const fitted=fittedGlass(entry,{sashBox,opening},f,tech,X,Y,sx,sy);
       const glassPath=fitted.path;
       if(!glassPath) continue;
-      if (selected) {
-        if (state.shape === "rect") {
-          // The cut size includes the bite into the profile. Highlight only the visible glass at the frame.
-          const [left, top, right, bottom] = sashBox
-            ? [X(opening[0]), Y(opening[1]), X(opening[2]), Y(opening[3])]
-            : [box.x, box.y, box.x + box.width, box.y + box.height];
-          const inset = 2; // Half the selection stroke width.
-          const x1 = Math.max(X(f.x), left + inset);
-          const y1 = Math.max(Y(f.y), top + inset);
-          const x2 = Math.min(X(f.x + f.w), right - inset);
-          const y2 = Math.min(Y(f.y + f.h), bottom - inset);
-          if (x2 > x1 && y2 > y1) {
-            selectionMarkup += `<path class="pane-selected" d="M ${x1} ${y1} H ${x2} V ${y2} H ${x1} Z" />`;
-          }
-        } else {
-          selectionMarkup += `<path class="pane-selected" d="${glassPath}" />`;
-        }
-      }
+      if (selected) selectionMarkup += `<path class="pane-selected" d="${glassPath}" />`;
       const vertices=poly ? fitted.boundary : null;
       const center=vertices?.length ? vertices.reduce(([a,b],[u,v])=>[a+u/vertices.length,b+v/vertices.length],[0,0]) : null;
       const labelX=poly && fields.length===1 ? paneCx : center ? X(center[0]) : X(f.x)+w/2;
@@ -541,7 +524,7 @@ export function renderCanvas({ svg = $("#windowCanvas"), thumbnail = false } = {
     <g clip-path="url(#innerClip)">${rootImpostsMarkup}</g>
     <g clip-path="url(#glassCutClip)" pointer-events="none">${sashMarkup}${glassMarkup}</g>
     <g clip-path="url(#glassCutClip)" pointer-events="none">${openingMarkup}</g>
-    <g clip-path="url(#innerClip)" pointer-events="none">${selectionMarkup}</g>
+    <g clip-path="url(#glassCutClip)" pointer-events="none">${selectionMarkup}</g>
     <g>${rootEndpointMarkup}${nestedEndpointMarkup}</g>
     <g>${profileTargets}${vertices}</g>
     <g class="dimensions">${shoulderMarkup}</g>
