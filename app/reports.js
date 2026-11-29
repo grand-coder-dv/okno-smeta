@@ -1,11 +1,12 @@
-import { GLASS, MATERIALS, OPENINGS, PRODUCT_TYPES, SHAPES, glassCatalog, programStorageGet, programStorageSet } from "./catalog.js";
+import { GLASS, MATERIALS, OPENINGS, PRODUCT_TYPES, SHAPES, glassCatalog, programStorageGet } from "./catalog.js";
 import { overallSizeLabel } from "./drawing.js";
-import { showToast } from "./editor-ui.js";
 import { orderItemSketch } from "./order.js";
 import { escapeHtml, finishDescription, formatMoney, formatNumber, getFinishes, orderItems, pluralizeRu } from "./product.js";
-import { setSettingsTab } from "./settings.js";
+import { markSettingsChanged, openSettings } from "./settings.js";
 export let openReportsDialog = () => {};
 export let reloadReportSettings = () => {};
+export let populateReportSettings = () => {};
+export let readReportSettingsDraft = () => {};
 export function installReports() {
   const STORAGE_KEY = "okno-smeta-report-templates-v1";
   const types = [
@@ -41,15 +42,15 @@ export function installReports() {
   const field = (label, key, value, multiline=false) => `<label class="report-field"><span>${label}</span>${multiline
     ? `<textarea data-report-field="${key}" rows="3" maxlength="3000">${h(value)}</textarea>`
     : `<input data-report-field="${key}" value="${h(value)}" maxlength="500" />`}</label>`;
-  function renderEditor() {
-    const company = settings.company;
+  function renderEditor(draft = settings) {
+    const company = draft.company;
     document.querySelector("#reportTemplateEditor").innerHTML = `<section class="report-editor-card"><h3>Общие данные</h3><div class="report-editor-grid">
       ${field("Организация / исполнитель", "company.name", company.name)}
       ${field("Заказчик", "company.customer", company.customer)}
       ${field("Реквизиты и банковские данные", "company.details", company.details, true)}
       ${field("Контакты", "company.contact", company.contact, true)}
       </div></section>` + types.map(([id, name]) => {
-        const t = settings.templates[id];
+        const t = draft.templates[id];
         return `<details class="report-editor-card" ${id === "proposal" ? "open" : ""}><summary>${h(name)}</summary><div class="report-editor-grid">
           ${field("Заголовок документа", `${id}.title`, t.title)}
           ${field("Вступление", `${id}.intro`, t.intro, true)}
@@ -59,13 +60,15 @@ export function installReports() {
         </div></details>`;
       }).join("");
   }
-  function collectEditor() {
+  readReportSettingsDraft = () => {
+    const draft = copy(settings);
     document.querySelectorAll("#reportTemplateEditor [data-report-field]").forEach(input => {
       const [type, key] = input.dataset.reportField.split(".");
-      const target = type === "company" ? settings.company : settings.templates[type];
+      const target = type === "company" ? draft.company : draft.templates[type];
       if (target) target[key] = input.type === "checkbox" ? input.checked : input.value.trim();
     });
-  }
+    return draft;
+  };
   function choices() {
     document.querySelector("#reportChoices").innerHTML = types.map(([id,name])=>`<label class="report-choice"><input type="checkbox" value="${id}" ${id==="proposal"?"checked":""}/><span><b>${h(name)}</b><small>${id==="proposal"?"Изделия, эскизы и характеристики":id==="specification"?"Все строки заказа":id==="invoice"?"Позиции и сумма к оплате":"Условия и состав заказа"}</small></span></label>`).join("");
   }
@@ -215,8 +218,7 @@ export function installReports() {
   document.querySelector("#closeReportsDialog").addEventListener("click",()=>document.querySelector("#reportsDialog").close());
   document.querySelector("#editReportTemplates").addEventListener("click",()=>{
     document.querySelector("#reportsDialog").close();
-    document.querySelector("#pricesDialog").showModal();
-    setSettingsTab("reports");
+    openSettings("reports");
   });
   document.querySelector("#previewReports").addEventListener("click",()=>{
     const ids=chosen();if(!ids.length)return message("Выберите хотя бы один отчёт.");
@@ -232,14 +234,10 @@ export function installReports() {
     document.body.classList.add("printing-order");
     window.print();
   });
-  document.querySelector("#saveReportTemplates").addEventListener("click",()=>{
-    collectEditor();
-    try{programStorageSet(STORAGE_KEY,JSON.stringify(settings));showToast("Настройки отчётов сохранены");}
-    catch{showToast("Не удалось сохранить настройки отчётов в браузере");}
-  });
   document.querySelector("#resetReportTemplates").addEventListener("click",()=>{
-    settings=copy(defaults);renderEditor();showToast("Шаблоны восстановлены. Нажмите «Сохранить отчёты».");
+    renderEditor(defaults);
+    markSettingsChanged("reports");
   });
-  reloadReportSettings = () => { settings = load(); renderEditor(); };
-  renderEditor();
+  reloadReportSettings = () => { settings = load(); };
+  populateReportSettings = renderEditor;
 }
