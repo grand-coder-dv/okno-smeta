@@ -1,15 +1,14 @@
 // Экран редактора: инспектор, итог, кнопки и общий пересчёт.
 import { bindCanvasDragging, bindCanvasNavigation, equalizeSelectedGlass } from "./canvas-input.js";
 import { renderCanvas } from "./canvas.js";
-import { APP_DATABASE_KEY, MATERIALS, OPENINGS, PRODUCT_TYPES, SHAPES, appDatabase, cloneData, defaultHardwareCatalog, handlesForSet, hardwareCatalog, hardwareDraft, hardwareSetsForProduct, persistRates, profileTypeSettings, standardMaterials, readRawAppDatabase, readStoredProjects, selectedHandle, selectedHardware, setAppDatabase, setHardwareDraft, syncGlassChoices, syncHardwareChoice } from "./catalog.js";
-import { activeProfileEdge, commitOverallDimension, customProfileArcs, editPolygon, editProfileSide, fittedGlass, handlePreviewMarkup, hasSlantedImposts, overallSizeLabel, refreshProfileEdit, sharedImpostLimits, syncOverallInputs } from "./drawing.js";
+import { APP_DATABASE_KEY, MATERIALS, OPENINGS, PRODUCT_TYPES, SHAPES, appDatabase, handlesForSet, hardwareSetsForProduct, readRawAppDatabase, readStoredProjects, selectedHandle, selectedHardware, setAppDatabase, syncGlassChoices, syncHardwareChoice } from "./catalog.js";
+import { activeProfileEdge, commitOverallDimension, customProfileArcs, editPolygon, editProfileSide, fittedGlass, hasSlantedImposts, overallSizeLabel, refreshProfileEdit, sharedImpostLimits, syncOverallInputs } from "./drawing.js";
 import { buildSpecification, hardwareFitsSize, hardwareRangeProblems, sashProfileSize } from "./estimate.js";
 import { adjacentBar, circleSashesBlocked, constructionModel, createImpostId, ensurePanes, getPanePhysicalRect, getSelectedImpostRecord, glassGeometry, glassSizeLabel, makeEvenImposts, nestedImpostLimits, removeRootImpost, rootImpostLimits, sectionLayout, sectionNumber, sectionPanes, updateMaterialSelects } from "./geometry.js";
-import { bindGlassSettings, populateGlassSettings } from "./glass-settings.js";
 import { deleteOrderItem, deleteProject, editNameInPlace, editOrderItem, hasUnsavedProjectWork, openProject, renameCurrentOrder, renameOrderItem, renameStoredOrder, renderOrder, renderProjectToolbar, renderProjectsList, requestProjectSave, saveCurrentOrderItem, startNewProject } from "./order.js";
-import { $, $$, applyPaneChanges, catalogDraft, clamp, defaultViewSide, draftProductName, editingOrderItemId, escapeHtml, formatMoney, formatNumber, getProfile, getTechnology, impostPositionOrigin, isPreliminaryShape, multiSections, normalizeUnsupportedOpenings, openingAllowed, orderItems, projectDirty, projects, resetCurrentProduct, sectionOpeningPanes, selectedSections, setCatalogDraft, setCatalogMaterial, setDraftProductName, setProjectDirty, setProjects, setSharedAxis, setWindowShapeMode, sharedAxis, state, validateCurrentProduct } from "./product.js";
+import { $, $$, applyPaneChanges, clamp, defaultViewSide, draftProductName, editingOrderItemId, escapeHtml, formatMoney, formatNumber, getProfile, getTechnology, impostPositionOrigin, isPreliminaryShape, multiSections, normalizeUnsupportedOpenings, openingAllowed, orderItems, projectDirty, projects, resetCurrentProduct, sectionOpeningPanes, selectedSections, setDraftProductName, setProjectDirty, setProjects, setSharedAxis, setWindowShapeMode, sharedAxis, state, validateCurrentProduct } from "./product.js";
 import { openReportsDialog } from "./reports.js";
-import { handleCatalogAction, handleHardwareAction, populateCoefficientForm, populateTechnologyForm, readCatalogDraftFromEditor, readCoefficientForm, readTechnologyForm, resetCoefficientForm, renderHardwareCatalog, renderTechnologyCatalog, saveHardwareCatalog, setSettingsTab } from "./settings.js";
+import { hasUnsavedSettings } from "./settings.js";
 function profileTarget(edge) {
   if (!edge) return null;
   if (edge.type === "circle-frame") return { side: "ring", vertex: null };
@@ -824,87 +823,6 @@ export function bindEvents() {
     showToast("Создан новый расчёт");
   });
 
-  $("#openPrices").addEventListener("click", () => {
-    populateCoefficientForm();
-    populateTechnologyForm();
-    populateGlassSettings();
-    setHardwareDraft(cloneData(hardwareCatalog));
-    $("#hardwareCatalogEditor").removeAttribute("data-ready");
-    setSettingsTab("general");
-    $("#pricesDialog").showModal();
-  });
-  $("#pricesDialog").addEventListener("click", (event) => {
-    if (event.target === $("#pricesDialog")) $("#pricesDialog").close();
-  });
-  $("#savePrices").addEventListener("click", () => {
-    readCoefficientForm();
-    if (!persistRates()) {
-      showToast("Не удалось сохранить коэффициенты в браузере");
-      return;
-    }
-    $("#pricesDialog").close();
-    renderAll();
-    showToast("Коэффициенты сохранены");
-  });
-  $("#resetPrices").addEventListener("click", resetCoefficientForm);
-  $$("[data-settings-tab]").forEach((button) => {
-    button.addEventListener("click", () => setSettingsTab(button.dataset.settingsTab));
-  });
-  $$("[data-catalog-material]").forEach((button) => {
-    button.addEventListener("click", () => {
-      readCatalogDraftFromEditor();
-      setCatalogMaterial(button.dataset.catalogMaterial);
-      renderTechnologyCatalog();
-    });
-  });
-  $("#technologyCatalogEditor").addEventListener("click", handleCatalogAction);
-  $("#hardwareCatalogEditor").addEventListener("click", handleHardwareAction);
-  const refreshHandlePreview = (event) => {
-    const card = event.target.closest("[data-handle-id]");
-    if (!card || !event.target.matches("[data-handle-style], [data-handle-color]")) return;
-    card.querySelector("[data-handle-preview]").innerHTML = handlePreviewMarkup(
-      card.querySelector("[data-handle-style]").value,
-      card.querySelector("[data-handle-color]").value,
-    );
-  };
-  $("#hardwareCatalogEditor").addEventListener("input", refreshHandlePreview);
-  $("#hardwareCatalogEditor").addEventListener("change", refreshHandlePreview);
-  $("#saveHardware").addEventListener("click", saveHardwareCatalog);
-  $("#resetHardware").addEventListener("click", () => {
-    setHardwareDraft(defaultHardwareCatalog());
-    renderHardwareCatalog();
-    showToast("Стандартная фурнитура подготовлена — нажмите «Сохранить фурнитуру»");
-  });
-  $("#technologyCatalogEditor").addEventListener("change", event => {
-    if (!event.target.matches("[data-type-enabled]")) return;
-    event.target.closest("[data-product-type]").querySelector(".profile-type-fields").hidden = !event.target.checked;
-  });
-  $("#technologyCatalogEditor").addEventListener("input", event => {
-    const input = event.target.closest('[data-profile-field="name"]');
-    if (!input) return;
-    const id = input.closest("[data-profile-id]").dataset.profileId;
-    const option = [...$("#settingsSystemChoice").options].find(item => item.value === id);
-    if (option) option.textContent = input.value.trim() || "Новая профильная система";
-  });
-  bindGlassSettings();
-  ["#saveTechnology", "#saveMaterials"].forEach(selector => $(selector).addEventListener("click", () => {
-    readCatalogDraftFromEditor();
-    for (const [material, catalog] of Object.entries(catalogDraft)) {
-      if (!catalog.profiles.some(profile => profileTypeSettings(profile, "window").enabled))
-        return showToast(`${MATERIALS[material].label}: включите тип «Окно» хотя бы для одной системы`);
-    }
-    readTechnologyForm();
-    $("#pricesDialog").close();
-    renderAll();
-    showToast("Каталог профильных систем сохранён");
-  }));
-  $("#resetTechnology").addEventListener("click", () => {
-    setCatalogDraft(standardMaterials());
-    setCatalogMaterial(state.material);
-    renderTechnologyCatalog();
-    showToast("Стандартный каталог подготовлен — нажмите «Сохранить каталог»");
-  });
-
   bindCanvasDragging();
   bindCanvasNavigation();
   $("#profileEditGeometry").addEventListener("click", () => {
@@ -939,7 +857,7 @@ export function bindEvents() {
   });
   window.addEventListener("afterprint", () => document.body.classList.remove("printing-order"));
   window.addEventListener("beforeunload", (event) => {
-    if (!hasUnsavedProjectWork()) return;
+    if (!hasUnsavedSettings() && !hasUnsavedProjectWork()) return;
     event.preventDefault();
     event.returnValue = "";
   });
