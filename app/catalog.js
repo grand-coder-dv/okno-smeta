@@ -596,11 +596,15 @@ export function applyTechnicalSnapshot(data) {
     hardware: HARDWARE_STORAGE_KEY,
     reports: REPORTS_STORAGE_KEY,
   };
-  Object.entries(map).forEach(([field, key]) => {
-    if (!Object.hasOwn(data, field) || data[field] == null) delete appDatabase.technical[key];
-    else appDatabase.technical[key] = data[field];
-  });
-  saveAppDatabase();
+  const technical = { ...appDatabase.technical };
+  for (const [field, key] of Object.entries(map)) {
+    if (!Object.hasOwn(data, field) || data[field] == null) delete technical[key];
+    else technical[key] = data[field];
+  }
+  const next = { ...appDatabase, technical, updatedAt: new Date().toISOString() };
+  localStorage.setItem(APP_DATABASE_KEY, JSON.stringify(next));
+  appDatabase = next;
+  if (cloudReady) scheduleCloudPush();
 }
 
 export function reloadProgramStateFromDatabase() {
