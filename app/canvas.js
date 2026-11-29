@@ -656,6 +656,12 @@ export function renderCanvas({ svg = $("#windowCanvas"), thumbnail = false, prop
       const direction = vertical && exteriorView ? -1 : 1;
       if (backward || forward) moveSelectedImpostBy(direction * (forward ? 1 : -1) * (event.shiftKey ? 50 : 10));
       renderAll();
+      const { scope, orientation, id, pane } = node.dataset;
+      const replacement = Array.from(svg.querySelectorAll(".impost-hit")).find(hit =>
+        hit.dataset.scope === scope && hit.dataset.orientation === orientation &&
+        hit.dataset.id === id && hit.dataset.pane === pane
+      );
+      replacement?.focus({ preventScroll: true });
     });
   });
 }
