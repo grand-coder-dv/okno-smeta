@@ -996,7 +996,7 @@ h3 {
 }
 
 #windowCanvas .pane-selected {
-  fill: rgba(237, 124, 36, 0.12);
+  fill: none;
   stroke: #ed7c24;
   stroke-width: 4;
   pointer-events: none;
