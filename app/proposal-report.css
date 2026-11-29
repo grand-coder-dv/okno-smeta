@@ -47,7 +47,7 @@
   bottom: -.6mm;
   width: 24mm;
   height: .6mm;
-  background: #ed7c24;
+  background: #397525;
 }
 .report-proposal .pr-company {
   display: block;
@@ -97,7 +97,7 @@
 .report-proposal .pr-size { margin-top: 1.5mm; text-align: center; font-size: 10px; font-weight: 700; }
 
 .report-proposal .pr-info { min-width: 0; overflow: hidden; }
-.report-proposal .pr-tag { color: #ed7c24; font-size: 9px; font-weight: 800; letter-spacing: .1em; }
+.report-proposal .pr-tag { color: #397525; font-size: 9px; font-weight: 800; letter-spacing: .1em; }
 .report-proposal .pr-info h3 { margin: .5mm 0 2.5mm; font-size: 14px; line-height: 1.2; overflow-wrap: anywhere; }
 .report-proposal .pr-info dl {
   display: grid;
