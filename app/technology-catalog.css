@@ -85,7 +85,7 @@
   cursor: pointer;
 }
 :is(#settingsTechnologyPane, #settingsGlassPane) .profile-type-toggle input,
-#settingsTechnologyPane .profile-type-option input { width: 17px; height: 17px; margin: 0; accent-color: #ed7c24; }
+#settingsTechnologyPane .profile-type-option input { width: 17px; height: 17px; margin: 0; accent-color: #397525; }
 #settingsTechnologyPane .profile-type-fields {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
