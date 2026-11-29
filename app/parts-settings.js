@@ -1,6 +1,7 @@
 import { PRODUCT_TYPES } from "./catalog.js";
 import { $, catalogDraft, createCatalogId, escapeHtml } from "./product.js";
 import { PART_NAMES, allParts, compatibleParts, compatibleSteel } from "./profile-parts.js";
+import { markSettingsChanged } from "./settings.js";
 
 const groups = [
   ["Рама", ["frame"]], ["Створка", ["sash"]], ["Импост/Штульп", ["impost", "shtulp"]],
@@ -84,6 +85,7 @@ function editPart(role, existing) {
       (owner.parts ||= []).push(part);
     }
     renderPartsCatalog();
+    markSettingsChanged("materials");
     dialog.close();
   };
   dialog.showModal();
