@@ -120,27 +120,50 @@
             <div class="material-grid" id="materialOptions">
               <label class="material-card active">
                 <input type="radio" name="material" value="pvc" checked />
-                <svg class="material-section" viewBox="0 0 52 36" aria-hidden="true">
-                  <path fill="#f6f9fb" stroke="#596777" stroke-width="1.6" d="M3 32V17h8V6h7v11h18v-4h10v8h4v11Z"/>
-                  <path fill="none" stroke="#788593" stroke-width="1.3" d="M3 24h47M11 17v15m7-15v15m18-15v15m8-11v11"/>
-                  <path fill="none" stroke="#465666" stroke-width="2" d="M21 26v4h12v-4"/>
+                <svg class="material-section" viewBox="0 0 64 60" aria-hidden="true">
+                  <defs>
+                    <g id="material-triple-glass" fill="#c5edf6" fill-opacity=".7" stroke="#357386" stroke-width="1.5" stroke-linejoin="round">
+                      <path d="M15 33V14L37 2v19Z"/>
+                      <path d="M20 34V15L42 3v19Z"/>
+                      <path d="M25 35V16L47 4v19Z"/>
+                    </g>
+                  </defs>
+                  <g stroke="#536373" stroke-width="1.5" stroke-linejoin="round">
+                    <path fill="#e5ebef" d="m5 43 22-12 34 5-22 12v9l22-12v-9L39 48 5 43Z"/>
+                    <path fill="#fff" d="m5 43 34 5v9L5 52Z"/>
+                    <path fill="#d6e0e7" d="m10 33 22-12 29 4v11L39 48V37Z"/>
+                    <path fill="#f8fafb" d="m10 33 29 4v11l-29-4Z"/>
+                    <path fill="#718598" stroke="none" d="m13 37 5 .7v4l-5-.7Zm8 1 14 2v4l-14-2ZM9 46l10 1.5v4L9 50Zm14 2 12 2v4l-12-2Z"/>
+                    <use href="#material-triple-glass"/>
+                  </g>
                 </svg>
                 <span><b>Пластик</b></span>
               </label>
               <label class="material-card">
                 <input type="radio" name="material" value="aluminum" />
-                <svg class="material-section" viewBox="0 0 52 36" aria-hidden="true">
-                  <path fill="#e2e9ef" stroke="#455465" stroke-width="1.7" d="M3 32V15h5V6h5v10h5v16Zm30 0V16h6v-5h7v11h4v10Z"/>
-                  <path fill="none" stroke="#536371" stroke-width="1.4" d="M3 24h15m15 1h17"/>
-                  <path fill="none" stroke="#384450" stroke-width="2.4" d="m18 19 4 2h7l4-2m-15 9 4-2h7l4 2"/>
+                <svg class="material-section" viewBox="0 0 64 60" aria-hidden="true">
+                  <g stroke="#465465" stroke-width="1.5" stroke-linejoin="round">
+                    <path fill="#8a99a8" d="m39 48 22-12v9L39 57Z"/>
+                    <path fill="#bac8d3" d="m5 43 34 5v9L5 52Z"/>
+                    <path fill="#9caab7" d="m10 33 22-12 29 4v11L39 48V37Z"/>
+                    <path fill="#cad4dd" d="m10 33 29 4v11l-29-4Z"/>
+                    <path fill="#3a4755" stroke="none" d="m13 37 6 .8v4l-6-.8Zm9 1 5 .7v6l-5-.7Zm8 1 6 .8v4l-6-.8ZM9 46l7 1v4l-7-1Zm10 1.5 6 .9v6l-6-.9Zm9 2 8 1.2v4l-8-1.2Z"/>
+                    <use href="#material-triple-glass"/>
+                  </g>
                 </svg>
                 <span><b>Алюминий</b></span>
               </label>
               <label class="material-card">
                 <input type="radio" name="material" value="wood" />
-                <svg class="material-section" viewBox="0 0 52 36" aria-hidden="true">
-                  <path fill="#deb386" stroke="#805b3d" stroke-width="1.6" d="M3 32V15h6V6h9v11h14l5-5h7v9l6 3v8Z"/>
-                  <path fill="none" stroke="#a3734d" stroke-width="1.3" d="M6 21c7 1 8-3 15-1s10 3 18-2m-33 8c10 0 14-5 23-2s11 3 16 2M9 30c9-1 13-3 21-1m-17-19v5"/>
+                <svg class="material-section" viewBox="0 0 64 60" aria-hidden="true">
+                  <g stroke="#805b3d" stroke-width="1.5" stroke-linejoin="round">
+                    <path fill="#bd8954" d="m39 48 22-12v9L39 57Z"/>
+                    <path fill="#e2b07a" d="m5 43 34 5v9L5 52Z"/>
+                    <path fill="#cf9b62" d="m10 33 22-12 29 4v11L39 48V37Z"/>
+                    <path fill="#edc494" d="m10 33 29 4v11l-29-4Z"/>
+                    <path fill="none" stroke="#ac7746" d="M13 38c7-.8 13 4 22 3M13 42c8-.5 15 3 22 3M8 48c10-.5 17 4 27 4"/>
+                    <use href="#material-triple-glass"/>
+                  </g>
                 </svg>
                 <span><b>Дерево</b></span>
               </label>
