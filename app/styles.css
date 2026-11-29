@@ -9,9 +9,9 @@
   --canvas: #eef2f6;
   --navy: #172942;
   --navy-2: #213b5f;
-  --accent: #ed7c24;
-  --accent-dark: #cf6417;
-  --accent-soft: #fff1e6;
+  --accent: #397525;
+  --accent-dark: #28571b;
+  --accent-soft: #edf6e6;
   --glass: #c9e9f5;
   --shadow: 0 12px 36px rgba(24, 39, 61, 0.08);
   --radius: 18px;
@@ -60,7 +60,7 @@ input:focus-visible,
 select:focus-visible,
 summary:focus-visible,
 [tabindex="0"]:focus-visible {
-  outline: 3px solid rgba(237, 124, 36, 0.32);
+  outline: 3px solid rgba(57, 117, 37, 0.32);
   outline-offset: 2px;
 }
 
@@ -162,7 +162,7 @@ summary:focus-visible,
 .button.primary {
   color: #fff;
   background: var(--accent);
-  box-shadow: 0 6px 14px rgba(237, 124, 36, 0.23);
+  box-shadow: 0 6px 14px rgba(57, 117, 37, 0.23);
 }
 
 .button.primary:hover {
@@ -249,7 +249,7 @@ summary:focus-visible,
   background: #fff;
   border: 1px solid var(--accent);
   border-radius: 6px;
-  box-shadow: 0 0 0 3px rgba(237, 124, 36, 0.12);
+  box-shadow: 0 0 0 3px rgba(57, 117, 37, 0.12);
 }
 
 .project-current strong:has(.inline-name-input),
@@ -260,8 +260,8 @@ summary:focus-visible,
 
 .project-current small {
   padding: 4px 7px;
-  color: #8b5520;
-  background: #fff1df;
+  color: #385e29;
+  background: #edf6e6;
   border-radius: 999px;
   font-size: 0.67rem;
   font-weight: 740;
@@ -275,13 +275,13 @@ summary:focus-visible,
 .order-name-edit {
   padding: 4px 7px;
   color: var(--accent);
-  background: #fff3e9;
+  background: #eff7e9;
   border: 0;
   border-radius: 7px;
   cursor: pointer;
   font-size: 0.9rem;
 }
-.order-name-edit:hover, .order-name-edit:focus-visible { background: #ffe6d1; }
+.order-name-edit:hover, .order-name-edit:focus-visible { background: #ddefd2; }
 
 .project-actions {
   display: flex;
@@ -439,7 +439,7 @@ h3 {
 }
 
 .material-card.active {
-  background: #fff8f2;
+  background: #f5faef;
   border-color: var(--accent);
   box-shadow: inset 0 0 0 1px var(--accent);
 }
@@ -534,7 +534,7 @@ h3 {
 .field input:focus,
 .price-settings-grid input:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(237, 124, 36, 0.12);
+  box-shadow: 0 0 0 3px rgba(57, 117, 37, 0.12);
 }
 
 .input-with-unit {
@@ -836,7 +836,7 @@ h3 {
 .canvas-zoom-btn:hover:not(:disabled),
 .canvas-edit-btn:hover {
   color: var(--accent);
-  border-color: rgba(242, 138, 46, 0.35);
+  border-color: rgba(68, 132, 40, 0.35);
   background: #fff;
 }
 
@@ -937,7 +937,7 @@ h3 {
 .canvas-view-list [role="option"]:hover,
 .canvas-view-list [role="option"]:focus,
 .canvas-view-list [role="option"][aria-selected="true"] {
-  background: #fff3e9;
+  background: #eff7e9;
   outline: none;
 }
 
@@ -982,7 +982,7 @@ h3 {
 
 .equal-glass-btn:hover {
   color: var(--accent);
-  border-color: rgba(242, 138, 46, 0.45);
+  border-color: rgba(68, 132, 40, 0.45);
 }
 
 #windowCanvas .pane-hit {
@@ -997,7 +997,7 @@ h3 {
 
 #windowCanvas .pane-selected {
   fill: none;
-  stroke: #ed7c24;
+  stroke: #489326;
   stroke-width: 4;
   pointer-events: none;
 }
@@ -1172,8 +1172,8 @@ h3 {
   grid-template-columns: minmax(125px, 0.8fr) minmax(190px, 1.2fr) auto;
   align-items: end;
   gap: 12px;
-  background: linear-gradient(120deg, #f7f9fb, #fff8f2);
-  border: 1px solid #edc8aa;
+  background: linear-gradient(120deg, #f7f9fb, #f5faef);
+  border: 1px solid #bfd8ad;
   border-radius: 13px;
 }
 
@@ -1331,8 +1331,8 @@ h3 {
   grid-template-columns: 1fr auto;
   align-items: baseline;
   gap: 6px 12px;
-  background: #fff7e9;
-  border: 1px solid #efc88d;
+  background: #f2f8ec;
+  border: 1px solid #bfd8ad;
   border-radius: 10px;
 }
 
@@ -1341,12 +1341,12 @@ h3 {
 }
 
 .saved-price-comparison span {
-  color: #7b6241;
+  color: #53664a;
   font-size: 0.72rem;
 }
 
 .saved-price-comparison b {
-  color: #6f4316;
+  color: #305624;
   font-size: 0.82rem;
 }
 
@@ -1502,13 +1502,13 @@ h3 {
 .order-rename {
   padding: 3px 6px;
   color: var(--accent);
-  background: #fff3e9;
+  background: #eff7e9;
   border: 0;
   border-radius: 6px;
   cursor: pointer;
   font-size: 1rem;
 }
-.order-rename:hover, .order-rename:focus-visible { background: #ffe6d1; }
+.order-rename:hover, .order-rename:focus-visible { background: #ddefd2; }
 
 .order-item-title small {
   color: var(--muted);
@@ -1525,13 +1525,13 @@ h3 {
 }
 
 .preliminary-badge {
-  color: #865112;
-  background: #fff0d6;
+  color: #465e33;
+  background: #edf3e5;
 }
 
 .editing-badge {
-  color: #a74816;
-  background: #fff0e6;
+  color: #365e24;
+  background: #e5f3dc;
 }
 
 .order-item-price {
@@ -1724,9 +1724,9 @@ h3 {
   display: flex;
   align-items: center;
   gap: 10px;
-  color: #7a5639;
-  background: #fff7ef;
-  border: 1px solid #f4dcc8;
+  color: #49613e;
+  background: #f2f8ec;
+  border: 1px solid #d3e5c8;
   border-radius: 10px;
 }
 
@@ -1872,8 +1872,8 @@ tbody tr:hover {
 }
 
 .project-card.active {
-  background: #fff8f2;
-  border-color: #e8ad80;
+  background: #f5faef;
+  border-color: #abce95;
 }
 
 .project-card-info {
@@ -2145,7 +2145,7 @@ tbody tr:hover {
 
 .catalog-field input:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(237, 124, 36, 0.12);
+  box-shadow: 0 0 0 3px rgba(57, 117, 37, 0.12);
 }
 
 .catalog-remove-button {
@@ -2307,7 +2307,7 @@ tbody tr:hover {
 }
 
 .hardware-range-note.warn {
-  color: #9a4d12;
+  color: #96382d;
 }
 
 #paneHardwareNote {
