@@ -516,11 +516,12 @@ export function refreshProfileEdit() {
   button.disabled = !geometry && !fields.length;
   button.style.color=button.disabled?"#68778a":"white";button.style.background=button.disabled?"#edf1f5":"#24384f";
 }
-export function editPolygon(selection) {
+export function editPolygon(selection, proposedPoint = null) {
   if(state.shape!=="skew")return;
   const points=polygonPoints()||rectPoints([0,0,state.width,state.height]);
   const i=selection.side, vertex=selection.type==="vertex", lengthMode=selection.type==="length";
   if(!points[i])return;
+  if (vertex && proposedPoint) points[i] = proposedPoint;
   const next=(i+1)%points.length;
   const originalLength=Math.hypot(points[next][0]-points[i][0],points[next][1]-points[i][1]);
   let dialog=$("#polygonEditDialog");
