@@ -8,6 +8,7 @@ const CANVAS_ZOOM_MIN = 0.5;
 const CANVAS_ZOOM_MAX = 4;
 const CANVAS_ZOOM_STEP = 1.25;
 const CANVAS_PAN_THRESHOLD = 4;
+const CORNER_SNAP_PX = 5;
 const canvasViewOffset = { x: 0, y: 0 };
 
 function clampCanvasZoom(value) {
@@ -250,19 +251,57 @@ export function bindCanvasDragging() {
       drag.handle.before(drag.preview);
     }
     const point = getCanvasPoint(event);
-    const x = drag.x + point.x - drag.start.x;
-    const y = drag.y + point.y - drag.start.y;
+    const matrix = drag.handle.getScreenCTM();
+    if (!matrix) return;
+    const scale = Math.hypot(matrix.a, matrix.b);
+    const tolerance = CORNER_SNAP_PX / scale;
+    const snap = (value, anchors) => {
+      let nearest = value;
+      let distance = tolerance;
+      for (const anchor of anchors) {
+        const delta = Math.abs(anchor - value);
+        if (delta <= distance) {
+          nearest = anchor;
+          distance = delta;
+        }
+      }
+      return nearest;
+    };
+    const others = drag.handles.filter(node => node !== drag.handle);
+    const x = snap(drag.x + point.x - drag.start.x, [drag.x, ...others.map(node => node.cx.baseVal.value)]);
+    const y = snap(drag.y + point.y - drag.start.y, [drag.y, ...others.map(node => node.cy.baseVal.value)]);
     drag.handle.setAttribute("cx", x);
     drag.handle.setAttribute("cy", y);
     drag.preview.setAttribute("points", drag.handles.map(node => [node.cx.baseVal.value, node.cy.baseVal.value].join(",")).join(" "));
     drag.proposed = [Math.round((x - canvasLayout.x) * state.width / canvasLayout.width),
       Math.round((y - canvasLayout.y) * state.height / canvasLayout.height)];
+    if (!drag.dimensions) {
+      drag.dimensions = document.createElementNS(svg.namespaceURI, "g");
+      drag.dimensions.setAttribute("pointer-events", "none");
+      drag.handle.before(drag.dimensions);
+    }
+    const left = canvasLayout.x;
+    const bottom = canvasLayout.y + canvasLayout.height;
+    const gap = 14 / scale;
+    const row = y - gap;
+    const col = x + gap;
+    const tick = 3 / scale;
+    const label = (cx, cy, value) => {
+      const mirror = matrix.a < 0 ? `translate(${2 * cx} 0) scale(-1 1)` : "";
+      return `<text x="${cx}" y="${cy}" transform="${mirror}" text-anchor="middle" font-size="${12 / scale}" fill="#334155" stroke="white" stroke-width="${3 / scale}" paint-order="stroke">${value} мм</text>`;
+    };
+    drag.dimensions.innerHTML = `<path d="M${left} ${row}H${x} M${left} ${row-tick}v${2*tick} M${x} ${row-tick}V${y}
+      M${col} ${bottom}V${y} M${col-tick} ${bottom}h${2*tick} M${x} ${y}H${col+tick}"
+      fill="none" stroke="#64748b" stroke-width="1" vector-effect="non-scaling-stroke"/>
+      ${label((left+x)/2, row-tick, drag.proposed[0])}
+      ${label(col, (bottom+y)/2+gap, state.height-drag.proposed[1])}`;
   }
   function cancelCornerDrag() {
     const drag = cornerDrag;
     cornerDrag = null;
     if (!drag) return;
     drag.preview?.remove();
+    drag.dimensions?.remove();
     drag.handle.setAttribute("cx", drag.x);
     drag.handle.setAttribute("cy", drag.y);
     if (drag.handle.hasPointerCapture(drag.id)) drag.handle.releasePointerCapture(drag.id);
