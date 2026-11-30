@@ -228,6 +228,62 @@ function stopImpostDrag() {
 export function bindCanvasDragging() {
   const svg = $("#windowCanvas");
   let lastEditableClick=null;
+  let cornerDrag = null;
+  svg.addEventListener("pointerdown", event => {
+    if (cornerDrag && event.pointerId !== cornerDrag.id) cancelCornerDrag();
+    const handle = event.target.closest?.('[data-profile-edge="vertex"]');
+    if (!handle || !event.isPrimary || event.button !== 0 || state.shape !== "skew") return;
+    const side = Number(handle.dataset.edgeSide);
+    if (activeProfileEdge?.owner !== state || activeProfileEdge.type !== "vertex" || activeProfileEdge.side !== side) return;
+    const handles = [...handle.parentNode.querySelectorAll('[data-profile-edge="vertex"]')];
+    cornerDrag = { id: event.pointerId, handle, side, handles, start: getCanvasPoint(event),
+      x: handle.cx.baseVal.value, y: handle.cy.baseVal.value, clientX: event.clientX, clientY: event.clientY };
+    handle.setPointerCapture(event.pointerId);
+  });
+  function updateCornerDrag(event) {
+    const drag = cornerDrag;
+    if (!drag || drag.id !== event.pointerId) return;
+    if (!drag.preview) {
+      if (Math.hypot(event.clientX - drag.clientX, event.clientY - drag.clientY) < CANVAS_PAN_THRESHOLD) return;
+      drag.preview = document.createElementNS(svg.namespaceURI, "polygon");
+      drag.preview.setAttribute("style", "fill:none;stroke:#489326;stroke-width:2;stroke-dasharray:6 3;pointer-events:none");
+      drag.handle.before(drag.preview);
+    }
+    const point = getCanvasPoint(event);
+    const x = drag.x + point.x - drag.start.x;
+    const y = drag.y + point.y - drag.start.y;
+    drag.handle.setAttribute("cx", x);
+    drag.handle.setAttribute("cy", y);
+    drag.preview.setAttribute("points", drag.handles.map(node => [node.cx.baseVal.value, node.cy.baseVal.value].join(",")).join(" "));
+    drag.proposed = [Math.round((x - canvasLayout.x) * state.width / canvasLayout.width),
+      Math.round((y - canvasLayout.y) * state.height / canvasLayout.height)];
+  }
+  function cancelCornerDrag() {
+    const drag = cornerDrag;
+    cornerDrag = null;
+    if (!drag) return;
+    drag.preview?.remove();
+    drag.handle.setAttribute("cx", drag.x);
+    drag.handle.setAttribute("cy", drag.y);
+    if (drag.handle.hasPointerCapture(drag.id)) drag.handle.releasePointerCapture(drag.id);
+  }
+  svg.addEventListener("pointermove", updateCornerDrag);
+  svg.addEventListener("lostpointercapture", event => {
+    if (cornerDrag?.id === event.pointerId) cancelCornerDrag();
+  });
+  svg.addEventListener("pointercancel", event => {
+    if (cornerDrag?.id === event.pointerId) cancelCornerDrag();
+  });
+  svg.addEventListener("pointerup", event => {
+    if (cornerDrag?.id !== event.pointerId) return;
+    updateCornerDrag(event);
+    const { proposed, side } = cornerDrag;
+    cancelCornerDrag();
+    if (proposed) {
+      lastEditableClick = null;
+      editPolygon({ type: "vertex", side }, proposed);
+    }
+  });
   svg.addEventListener("click", event=>{
     const node=event.target.closest?.(".impost-endpoint, [data-profile-edge]");
     if(!node)return;
